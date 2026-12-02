@@ -273,6 +273,7 @@
   .common-reference{margin-top:8px;}
   .common-reference .flex1{text-align:left;overflow-wrap:anywhere;}
   .common-preview{width:auto;max-width:100%;max-height:210px;object-fit:contain;margin-top:10px;}
+  .placed-preview{width:auto;max-width:100%;max-height:210px;object-fit:contain;margin-top:10px;}
 </style>
 <style>
 [data-act="next-block"]{display:none;}
@@ -484,7 +485,8 @@ function normBlock(b){
     attachMimeType: b.attachMimeType ?? '',
     decided: !!b.decided,
     redoNote: b.redoNote ?? '',
-    placedCharaId: b.placedCharaId ?? ''
+    placedCharaId: b.placedCharaId ?? '',
+    placedImage: b.placedImage ?? ''
   };
 }
 function normRequest(req){
@@ -949,6 +951,11 @@ function blockCardHTML(b, editable, prompts){
     </div>` : `
     <button type="button" class="btn-attach" data-act="attach" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>画像を添付</button>`}
     <div id="err-${esc(b.id)}"></div>
+    ${b.placedImage ? `
+    <div class="placed-view">
+      <div class="thumb-fail hidden" id="placedfail-${esc(b.id)}">配置した画像を読み込めませんでした</div>
+      <img class="placed-preview hidden" id="placedimg-${esc(b.id)}" alt="配置した画像">
+    </div>` : ''}
     ${b.status==='placed' ? `
     <div class="placed-box">
       <div class="flex1">
@@ -1044,6 +1051,7 @@ function paintDetail(){
       <button type="button" class="btn" id="backList">← トップ</button>
       <span class="${pillCls(req.status)}">${esc(STATUS[req.status] || req.status)}</span>
       <span class="dim-sm counts">配置済み ${placedCount} / ${req.blocks.length}ブロック${redoCount>0 ? ` · 差し戻し ${redoCount}件` : ''}</span>
+      ${req.status==='placed' && redoCount>0 ? `<button type="button" class="btn btn-primary" id="resendBtn">再送する</button>` : ''}
       <span class="dim-xs" id="saveState" role="status"></span>
     </div>
     <h1 id="request-title">${esc(req.title || "タイトル未設定")}</h1>
@@ -1092,7 +1100,7 @@ function paintDetail(){
   wireCommonSettings(st);
   const selection = req.blocks.find(b=>b.id===st.selectedBlockId) || req.blocks[0];
   selectWorkspaceBlock(selection?.id);
-  for(const b of req.blocks){ if(b.attachBlobKey) void loadThumb(b); }
+  for(const b of req.blocks){ if(b.attachBlobKey) void loadThumb(b); if(b.placedImage) void loadPlacedImage(b); }
 }
 
 function selectWorkspaceBlock(id){
@@ -1248,6 +1256,22 @@ async function loadThumb(b){
   if(detailState?.selectedBlockId === b.id) syncWorkspacePreview();
 }
 
+async function loadPlacedImage(b){
+  const img = document.getElementById('placedimg-'+b.id);
+  const fail = document.getElementById('placedfail-'+b.id);
+  if(!img || !fail) return;
+  const url = await fetchImageURL(b.placedImage);
+  let loaded = false;
+  if(url && img.isConnected){
+    img.src = url;
+    try{ await img.decode(); loaded = true; }catch(e){ /* Malformed image. */ }
+  }
+  if(!img.isConnected) return;
+  if(!loaded) img.removeAttribute('src');
+  img.classList.toggle('hidden', !loaded);
+  fail.classList.toggle('hidden', loaded);
+}
+
 function wireDetail(){
   const st = detailState;
   const req = st.req;
@@ -1293,6 +1317,8 @@ function wireDetail(){
   if(sumT) sumT.onclick = async () => { st.summaryOpen = !st.summaryOpen; await flushPending(); paintDetail(); };
   const sub = document.getElementById('submitBtn');
   if(sub) sub.onclick = () => { void submitRequest(); };
+  const resendBtn = document.getElementById('resendBtn');
+  if(resendBtn) resendBtn.onclick = () => { void resendRequest(); };
   const cancelBtn = document.getElementById('cancelReq');
   if(cancelBtn) cancelBtn.onclick = () => { void cancelRequest(); };
   const delBtn = document.getElementById('delReq');
@@ -1555,6 +1581,16 @@ async function attachImage(bid, file){
     paintDetail();
     if(failure) blockErr(bid, failure);
   }
+}
+
+async function resendRequest(){
+  const st = detailState;
+  const req = st.req;
+  await flushPending();
+  req.status = 'received';
+  try{ await saveRequest(req, 'resend: '+req.id); }
+  catch(e){ detailErr('保存に失敗: '+e.message); return; }
+  paintDetail();
 }
 
 async function submitRequest(){
