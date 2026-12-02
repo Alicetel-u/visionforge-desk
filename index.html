@@ -154,11 +154,52 @@
     .pc-preview .hidden{display:none;}
     .request-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
   }
+  :root{--accent:#ffc273;--paper:#f7f0e5;--ink:#30251d;--line:#e5d7c6;--lift:0 14px 42px #3b271217;}
+  body{background:var(--paper);color:var(--ink);}
+  header{background:var(--paper);border-color:var(--line);padding:12px max(20px,calc((100vw - 1360px)/2));}
+  header .title{font-size:17px;letter-spacing:.025em;}
+  .brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#4b3322;color:#ffd39c;font-size:15px;font-weight:850;}
+  main[data-view="list"],main[data-view="detail"]{width:100%;max-width:1360px;}
+  h1{font-size:clamp(25px,4vw,42px);line-height:1.2;letter-spacing:-.045em;margin:0;overflow-wrap:anywhere;}
+  .desk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 auto;width:min(100%,920px);}
+  .create-surface{border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--lift);overflow:hidden;}
+  .compose-heading{padding:clamp(20px,4vw,38px);padding-bottom:clamp(15px,3vw,26px);border-bottom:1px solid var(--line);}
+  .compose-heading p{margin:10px 0 0;color:var(--dim);font-size:14px;}
+  .compose-fields{padding:clamp(18px,4vw,36px);}
+  .compose-fields .flabel{font-size:14px;color:var(--ink);}
+  .compose-fields .field{background:var(--paper);border-color:var(--line);padding:11px 14px;}
+  .compose-fields #fScript{min-height:190px;}
+  .compose-fields #splitBtn{width:auto;min-height:46px;margin-top:18px;padding:10px 20px;color:#2e2017;background:var(--accent);}
+  .compose-fields #splitBtn:disabled{opacity:.58;}
+  .desk-secondary{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;}
+  .desk-secondary summary{padding:11px 16px;min-height:44px;cursor:pointer;font-weight:650;font-size:14px;}
+  .desk-secondary summary span{font-weight:450;color:var(--dim);}
+  .secondary-content{padding:0 14px 14px;}
+  #reqList{max-height:420px;overflow:auto;}
+  #reqList .item-title{white-space:normal;overflow-wrap:anywhere;}
+  .detail-heading{padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;display:grid;gap:10px;}
+  .detail-heading h1{font-size:clamp(23px,3.5vw,34px);}
+  .detail-heading .row{flex-wrap:wrap;}
+  .detail-heading .counts{white-space:normal;}
+  .workspace{gap:14px;}
+  .workspace .card{border-radius:14px;padding:14px;}
+  .workspace .card.decided{border-width:2px;padding:13px;}
+  .pc-preview .preview-frame{max-height:57vh;}
+  .request-sidebar .card{border-radius:14px;}
+  @media(max-width:979px){
+    main[data-view="list"],main[data-view="detail"]{padding:16px;}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr);}
+    .compose-fields #splitBtn{width:100%;}
+  }
+  @media(prefers-color-scheme:dark){
+    :root{--paper:#201913;--ink:#f5e8d9;--line:#49382a;--lift:0 14px 42px #0004;}
+    .brand-mark{background:#ffc273;color:#30251d;}
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="title">制作デスク</div>
+  <span class="brand-mark" aria-hidden="true">V</span><div class="title">制作デスク</div>
   <button type="button" class="btn btn-sm" id="settingsBtn">設定</button>
 </header>
 <main id="app"></main>
@@ -524,25 +565,23 @@ function render(){
 const pillCls = s => s==='placed' ? 'pill pill-placed' : s==='working' ? 'pill pill-working' : s==='received' ? 'pill pill-received' : s==='cancelled' ? 'pill pill-cancelled' : 'pill pill-draft';
 const kindOpts = cur => KINDS.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
 
-let createOpen = true;
-
 function createCardHTML(){
   return `
-  <div class="card">
-    <button type="button" class="collapse-head" id="createToggle" aria-expanded="${createOpen}">
-      <span class="card-title">新しい制作リクエスト</span>
-      <span class="dim-sm" id="createToggleLabel">${createOpen ? '閉じる' : '開く'}</span>
-    </button>
-    <div id="createBody"${createOpen ? '' : ' class="hidden"'}>
+  <section class="create-surface" aria-labelledby="compose-title">
+    <div class="compose-heading">
+      <h1 id="compose-title">新しい制作リクエスト</h1>
+      <p>台本は空行でシーンに分けられます。全角の（　）内は画像指示になります。</p>
+    </div>
+    <div class="compose-fields">
       <label class="flabel top" for="fTitle">タイトル</label>
-      <input type="text" class="field" id="fTitle" placeholder="タイトル">
+      <input type="text" class="field" id="fTitle" placeholder="省略すると最初の字幕が入ります">
       <label class="flabel" for="fScript">台本</label>
-      <textarea class="field" id="fScript" rows="9" placeholder="台本を貼り付け"></textarea>
+      <textarea class="field" id="fScript" rows="8" placeholder="ここに台本を貼り付け"></textarea>
       <div id="livePreview"></div>
       <div id="createErr"></div>
-      <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>ブロックに分けて作る</button>
+      <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>ブロックに分けて下書き作成</button>
     </div>
-  </div>`;
+  </section>`;
 }
 
 function renderLivePreview(){
@@ -566,13 +605,6 @@ function renderLivePreview(){
 }
 
 function wireCreate(){
-  const toggle = document.getElementById('createToggle');
-  toggle.onclick = () => {
-    createOpen = !createOpen;
-    document.getElementById('createBody').classList.toggle('hidden', !createOpen);
-    document.getElementById('createToggleLabel').textContent = createOpen ? '閉じる' : '開く';
-    toggle.setAttribute('aria-expanded', String(createOpen));
-  };
   const scriptEl = document.getElementById('fScript');
   scriptEl.addEventListener('input', renderLivePreview);
   document.getElementById('splitBtn').onclick = async () => {
@@ -706,18 +738,22 @@ async function renderList(){
   $app.innerHTML = '';
   if(!token()){ $app.innerHTML = `<div class="card">使うには設定からGitHubトークンの登録が要ります。</div>`; return; }
   promptsUI = {confirmDeleteId:null, editingId:null};
-  $app.innerHTML = `<div class="desk-list"><div class="desk-list-left">${createCardHTML()}<div id="promptLib"></div></div>
-    <section aria-labelledby="listHeading">
-      <h3 class="heading-dim" id="listHeading"></h3>
-      <div id="reqList"><p class="dim-sm" style="margin-top:8px;">読み込み中…</p></div>
-    </section></div>`;
+  $app.innerHTML = `<div class="desk-list">${createCardHTML()}
+    <details class="desk-secondary">
+      <summary>依頼一覧 <span id="listHeading"></span></summary>
+      <div class="secondary-content" id="reqList"><p class="dim-sm">読み込み中…</p></div>
+    </details>
+    <details class="desk-secondary">
+      <summary>プロンプト登録</summary>
+      <div class="secondary-content" id="promptLib"></div>
+    </details></div>`;
   wireCreate();
   try{
     renderPromptLibrary(await loadPrompts());
   }catch(e){ /* prompts are optional on the list screen */ }
   try{
     const idx = await loadIndex();
-    document.getElementById('listHeading').textContent = `制作リクエスト（${idx.length}件）`;
+    document.getElementById('listHeading').textContent = `（${idx.length}件）`;
     const box = document.getElementById('reqList');
     if(!idx.length){ box.innerHTML = `<p class="dim-sm" style="margin-top:8px;">まだリクエストはないよ</p>`; return; }
     box.innerHTML = idx.map(e=>{
@@ -847,18 +883,16 @@ function paintDetail(){
   const editable = req.status !== 'cancelled';
   const placedCount = req.blocks.filter(b=>b.status==='placed').length;
   const redoCount = req.blocks.filter(b=>b.status==='redo').length;
-  const bannerText = {draft:'下書き', received:'送信済み・受け取り待ち', working:'生成・配置中', placed:'配置済み', cancelled:'取り消し'}[req.status] || req.status;
-  const banner = req.status==='received'
-    ? `<p class="banner banner-accent">✓ 送信済み・受け取り待ち</p>`
-    : `<p class="banner">${esc(bannerText)}</p>`;
   $app.innerHTML = `
+    <section class="detail-heading" aria-labelledby="request-title">
     <div class="row">
-      <button type="button" class="btn" id="backList">← 一覧</button>
+      <button type="button" class="btn" id="backList">← トップ</button>
       <span class="${pillCls(req.status)}">${esc(STATUS[req.status] || req.status)}</span>
       <span class="dim-sm counts">配置済み ${placedCount} / ${req.blocks.length}ブロック${redoCount>0 ? ` · 差し戻し ${redoCount}件` : ''}</span>
       <span class="dim-xs" id="saveState"></span>
     </div>
-    ${banner}
+    <h1 id="request-title">${esc(req.title || "タイトル未設定")}</h1>
+    </section>
     <div class="workspace">
       <nav class="card pc-block-nav" aria-label="台本ブロック">
         <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
@@ -993,7 +1027,10 @@ function wireDetail(){
     });
   });
   const titleEl = document.getElementById('detailTitle');
-  if(titleEl) titleEl.addEventListener('input', () => onTitleInput(titleEl.value));
+  if(titleEl) titleEl.addEventListener('input', () => {
+    document.getElementById('request-title').textContent = titleEl.value.trim() || 'タイトル未設定';
+    onTitleInput(titleEl.value);
+  });
   $app.querySelectorAll('[data-act]').forEach(btn => {
     btn.addEventListener('click', () => { void handleBlockAction(btn.dataset.act, btn.dataset.bid, btn); });
   });
