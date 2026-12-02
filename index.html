@@ -272,6 +272,9 @@
   .pc-block.is-decided,.pc-block.is-decided[aria-pressed="true"]{border-color:var(--emerald);}
   .pc-block.is-decided .numbadge-sm{background:var(--emerald);color:#fff;}
   .decision-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  .common-reference{margin-top:8px;}
+  .common-reference .flex1{text-align:left;overflow-wrap:anywhere;}
+  .common-preview{width:auto;max-width:100%;max-height:210px;object-fit:contain;margin-top:10px;}
 </style>
 </head>
 <body>
@@ -287,6 +290,11 @@ const $app = document.getElementById('app');
 const LS_TOKEN = 'desk_token', LS_REPO = 'desk_data_repo';
 const DEFAULT_REPO = 'Alicetel-u/visionforge-desk';
 const KINDS = [['','未選択'],['chara','キャラ配置'],['monster','モンスター配置'],['chara_monster','キャラ＋モンスター'],['diagram','図解イラスト'],['diagram_chara','図解＋キャラ'],['info_card','情報カード'],['signboard','看板']];
+const FULL_FRAME_KINDS = [['thumbnail','サムネイル'],['endcard','エンドカード']];
+const MOTIONS = [['','なし'],['floatY','上下ふわふわ'],['floatX','左右ふわふわ'],['sway','ゆらゆら揺れる'],['shake','激しく揺れる'],['zoomPulse','ドクドク拡大'],['zoomIn','ズームイン'],['zoomOut','ズームアウト'],['slideLeft','左から登場'],['slideRight','右から登場'],['bounce','大ジャンプ'],['popIn','ポップイン'],['swingHead','頭支点スイング']];
+const ATTACHMENT_ROLES = [['use','そのまま配置'],['reference','生成の参考にする']];
+const fullFrame = kind => FULL_FRAME_KINDS.some(([id])=>id===kind);
+const kindLabel = kind => [...KINDS,...FULL_FRAME_KINDS].find(([id])=>id===kind)?.[1] || kind;
 const STATUS = {draft:'下書き', received:'送信済み', working:'生成中', placed:'配置済み', cancelled:'取り消し'};
 const WHO = {yuki:'ユキ', noe:'のえ', codex:'Codex'};
 const IMG_MIMES = ['image/png','image/jpeg','image/webp','image/gif'];
@@ -457,11 +465,14 @@ function setSaveState(txt){
    when saved again. */
 function normBlock(b){
   return {
+    ...b,
     id: b.id,
     position: b.position ?? 0,
     text: b.text ?? '',
     note: b.note ?? '',
     kind: b.kind ?? '',
+    motion: b.motion ?? '',
+    attachmentRole: b.attachmentRole === 'reference' ? 'reference' : 'use',
     status: b.status ?? 'pending',
     attachBlobKey: b.attachBlobKey ?? '',
     attachMimeType: b.attachMimeType ?? '',
@@ -477,12 +488,14 @@ function normRequest(req){
   req.status = req.status ?? 'draft';
   req.blocks = (req.blocks || []).map(normBlock);
   req.replies = req.replies || [];
+  req.instructions = typeof req.instructions === 'string' ? req.instructions : '';
+  req.references = Array.isArray(req.references) ? req.references : [];
   req.changes = req.changes || [];
   return req;
 }
 /* Fields a freshly created/duplicated block carries (panel-aligned). */
 function freshBlockFields(){
-  return {attachBlobKey:'', attachMimeType:'', decided:false, redoNote:'', placedCharaId:''};
+  return {attachBlobKey:'', attachMimeType:'', attachmentRole:'use', motion:'', decided:false, redoNote:'', placedCharaId:''};
 }
 
 /* 台本の分割: 空行区切り。（…）は指示へ抽出。指示だけの段落は前のブロックの指示へ */
@@ -593,6 +606,7 @@ async function commitField(bid, field){
 async function flushPending(){
   const st = detailState;
   if(!st) return;
+  await flushCommon(st);
   for(const key of Object.keys(st.timers)) clearTimeout(st.timers[key]);
   st.timers = {};
   for(const bid of Object.keys(st.pending)){
@@ -642,7 +656,13 @@ function render(){
 }
 
 const pillCls = s => s==='placed' ? 'pill pill-placed' : s==='working' ? 'pill pill-working' : s==='received' ? 'pill pill-received' : s==='cancelled' ? 'pill pill-cancelled' : 'pill pill-draft';
-const kindOpts = cur => KINDS.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+const selectOpts = (choices, current) => choices.map(([value,label])=>
+  `<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`).join('');
+function kindOpts(block, count){
+  const cards = FULL_FRAME_KINDS.filter(([key])=>key===block.kind ||
+    (key==='thumbnail' ? block.position===1 : block.position===count && count>1));
+  return selectOpts([KINDS[0],...cards,...KINDS.slice(1)], block.kind);
+}
 
 function createCardHTML(){
   return `
@@ -703,7 +723,12 @@ function wireCreate(){
     if(script.length > 30000){ errBox.innerHTML = `<p class="err" role="alert" style="margin-top:8px;">台本が長すぎます（30,000字まで）</p>`; return; }
     const raw = splitScript(script);
     if(!raw.length){ errBox.innerHTML = `<p class="err" role="alert" style="margin-top:8px;">台本が空だよ。空行で区切って貼ってね</p>`; return; }
-    const blocks = raw.slice(0, 200).map(b => ({...b, ...freshBlockFields()}));
+    const trimmed = raw.slice(0, 200);
+    const blocks = trimmed.map((b,i) => ({
+      ...b, ...freshBlockFields(),
+      kind: i===0 ? 'thumbnail' : i===trimmed.length-1 ? 'endcard' : '',
+      motion: i>0 && i<trimmed.length-1 ? 'sway' : ''
+    }));
     const titleInput = document.getElementById('fTitle').value.trim();
     const id = 'req-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
     const req = {id, title: titleInput || (blocks[0].text.split('\n')[0] || ''), script, status:'draft',
@@ -863,12 +888,14 @@ async function renderList(){
 }
 
 /* ---- Detail view ---- */
-const FIELD_LABEL = {note:'指示', kind:'種類', text:'台本'};
+const FIELD_LABEL = {note:'指示', kind:'種類', text:'台本', motion:'モーション', attachmentRole:'画像の用途'};
 
 function blockInstructionLines(b){
   const lines = [];
   if(b.note) lines.push(`指示: ${b.note}`);
-  if(b.attachBlobKey) lines.push('画像: 添付あり（そのまま配置）');
+  if(b.kind) lines.push('種類: '+kindLabel(b.kind));
+  if(b.motion && !fullFrame(b.kind)) lines.push('モーション: '+(MOTIONS.find(([id])=>id===b.motion)?.[1] || b.motion));
+  if(b.attachBlobKey) lines.push('添付画像: '+(b.attachmentRole==='reference' ? '生成の参考' : 'そのまま配置'));
   if(b.status === 'placed') lines.push(`配置済み: ${b.placedCharaId || '画像'}`);
   if(b.status === 'redo') lines.push(`差し戻し中${b.redoNote ? ': '+b.redoNote : ''}`);
   return lines;
@@ -893,14 +920,17 @@ function blockCardHTML(b, editable, prompts){
       <span class="dim-xs" id="splitmsg-${esc(b.id)}" role="status"></span>
     </div>
     <label class="flabel" for="kind-${esc(b.id)}">種類</label>
-    <select class="field" id="kind-${esc(b.id)}" aria-label="ブロック${b.position}の種類" ${editable ? '' : 'disabled'}>${kindOpts(b.kind)}</select>
+    <select class="field" id="kind-${esc(b.id)}" aria-label="ブロック${b.position}の種類" ${editable ? '' : 'disabled'}>${kindOpts(b, st.req.blocks.length)}</select>
+    ${!fullFrame(b.kind) ? `<label class="flabel" for="motion-${esc(b.id)}">モーション</label>
+    <select class="field" id="motion-${esc(b.id)}" aria-label="ブロック${b.position}のモーション" ${editable ? '' : 'disabled'}>${selectOpts(MOTIONS,b.motion)}</select>` : ''}
     <label class="flabel" for="note-${esc(b.id)}">指示</label>
     <textarea class="field" id="note-${esc(b.id)}" rows="3" placeholder="指示" aria-label="ブロック${b.position}の指示">${esc(b.note)}</textarea>
     ${editable && prompts.length ? `<div class="chiprow" role="group" aria-label="登録プロンプトを入れる">
       ${prompts.map(p=>`<button type="button" class="chip" data-act="prompt" data-bid="${esc(b.id)}" data-prompt="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
     </div>` : ''}
-    <p class="flabel">画像（そのまま配置）</p>
-    <input type="file" class="hidden" id="file-${esc(b.id)}" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="ブロック${b.position}にそのまま配置する画像を添付">
+    <label class="flabel" for="role-${esc(b.id)}">画像の用途</label>
+    <select class="field" id="role-${esc(b.id)}" aria-label="ブロック${b.position}の画像の用途" ${editable ? '' : 'disabled'}>${selectOpts(ATTACHMENT_ROLES,b.attachmentRole)}</select>
+    <input type="file" class="hidden" id="file-${esc(b.id)}" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="ブロック${b.position}に画像を添付">
     ${b.attachBlobKey ? `
     <div class="attach-box">
       <div class="thumb-fail hidden" id="thumbfail-${esc(b.id)}">添付画像を読み込めませんでした</div>
@@ -939,7 +969,10 @@ function submitCardHTML(req){
     </button>
     ${st.summaryOpen ? `
     <div style="margin-top:8px;">
-      <div class="summary-box"><span style="font-weight:600;">${esc(req.title || '（タイトル未設定）')}</span></div>
+      <div class="summary-box"><span style="font-weight:600;">${esc(req.title || '（タイトル未設定）')}</span>
+        ${req.instructions ? `<div class="reply-body">${esc(req.instructions)}</div>` : ''}
+        ${req.references.length ? `<p class="dim-xs">共通の参考画像 ${req.references.length}枚</p>` : ''}
+      </div>
       ${req.blocks.map((b,i)=>{
         const lines = blockInstructionLines(b);
         return `
@@ -1004,6 +1037,7 @@ function paintDetail(){
       <label class="flabel top" for="detailTitle">タイトル</label>
       <input type="text" class="field" id="detailTitle" value="${esc(req.title)}" aria-label="タイトル">
     </div>
+    ${commonSettingsHTML(req, editable)}
     ${req.status==='draft' ? submitCardHTML(req) : ''}
     <div id="detailErr"></div>
     <div class="row">
@@ -1022,6 +1056,7 @@ function paintDetail(){
     </div>
     ${st.justSubmitted ? modalHTML(req) : ''}`;
   wireDetail();
+  wireCommonSettings(st);
   const selection = req.blocks.find(b=>b.id===st.selectedBlockId) || req.blocks[0];
   selectWorkspaceBlock(selection?.id);
   for(const b of req.blocks){ if(b.attachBlobKey) void loadThumb(b); }
@@ -1055,6 +1090,104 @@ function syncWorkspacePreview(){
   const failed = b && document.getElementById('thumbfail-'+b.id)?.matches(':not(.hidden)');
   empty.textContent = failed ? '添付画像を読み込めませんでした' :
     b ? (b.attachBlobKey ? '添付画像を読み込み中' : '添付画像なし') : 'ブロックを追加してください';
+}
+
+function commonSettingsHTML(req, editable){
+  return `<details class="desk-secondary" id="requestCommon" ${detailState.commonOpen ? 'open' : ''}>
+    <summary>全シーン共通の設定</summary>
+    <div class="secondary-content">
+      <label class="flabel top" for="commonInstructions">共通の画像指示</label>
+      <textarea class="field" id="commonInstructions" rows="3" ${editable ? '' : 'disabled'}>${esc(req.instructions)}</textarea>
+      <label class="flabel" for="commonReferences">共通の参考画像</label>
+      <input type="file" class="field" id="commonReferences" multiple accept="image/png,image/jpeg,image/webp,image/gif" ${editable ? '' : 'disabled'}>
+      <div id="commonError" class="err" role="status"></div>
+      ${req.references.map((ref,index)=>`<div class="row common-reference">
+        <button type="button" class="btn btn-sm flex1" data-view-reference="${index}">${esc(ref.name)}</button>
+        <button type="button" class="btn btn-sm" data-remove-reference="${index}" ${editable ? '' : 'disabled'}>外す</button>
+      </div>`).join('')}
+      <img id="commonPreview" class="hidden common-preview" alt="">
+    </div>
+  </details>`;
+}
+
+function wireCommonSettings(st){
+  const req = st.req;
+  const root = document.getElementById('requestCommon');
+  const field = document.getElementById('commonInstructions');
+  const files = document.getElementById('commonReferences');
+  const error = document.getElementById('commonError');
+  root.ontoggle = () => { st.commonOpen = root.open; };
+  field.oninput = () => {
+    st.commonPending = field.value;
+    clearTimeout(st.commonTimer);
+    st.commonTimer = setTimeout(() => { void flushCommon(st); }, 700);
+  };
+  files.onchange = async () => {
+    const selected = Array.from(files.files);
+    if(!selected.length || st.commonBusy) return;
+    st.commonBusy = true;
+    files.disabled = true;
+    error.textContent = '参考画像を保存中…';
+    try{
+      await flushPending();
+      for(const file of selected){
+        const data = await readImageFile(file);
+        const path = `requests/${req.id}/references/${crypto.randomUUID()}.${imgExt(data.mimeType)}`;
+        await runSave(() => writeBinary(path,data.dataBase64,'reference: '+req.id));
+        const ref = {name:file.name, path, mimeType:data.mimeType};
+        req.references.push(ref);
+        try{ await saveRequest(req,'reference: '+req.id); }
+        catch(e){ req.references = req.references.filter(item=>item!==ref); throw e; }
+      }
+      if(detailState===st) paintDetail();
+    }catch(e){
+      if(detailState===st){
+        paintDetail();
+        document.getElementById('commonError').textContent = '参考画像を保存できませんでした。'+e.message;
+      }
+    }finally{ st.commonBusy=false; if(files.isConnected){ files.disabled=false; files.value=''; } }
+  };
+  root.querySelectorAll('[data-view-reference]').forEach(button=>button.onclick=async()=>{
+    const ref = req.references[Number(button.dataset.viewReference)];
+    const image = document.getElementById('commonPreview');
+    const url = await fetchImageURL(ref.path);
+    if(!image.isConnected) return;
+    if(!url){ error.textContent='参考画像を読み込めませんでした。'; return; }
+    image.src=url; image.alt=ref.name;
+    try{ await image.decode(); if(image.isConnected) image.classList.remove('hidden'); }
+    catch(e){ if(image.isConnected) error.textContent='参考画像を読み込めませんでした。'; }
+  });
+  root.querySelectorAll('[data-remove-reference]').forEach(button=>button.onclick=async()=>{
+    if(st.commonBusy) return;
+    st.commonBusy=true;
+    const index = Number(button.dataset.removeReference);
+    button.disabled = true;
+    const ref = req.references[index];
+    try{
+      await flushPending();
+      req.references.splice(index,1);
+      try{ await saveRequest(req,'remove reference: '+req.id); }
+      catch(e){ req.references.splice(index,0,ref); throw e; }
+      try{ await runSave(() => deleteFile(ref.path,'remove reference image: '+req.id)); }catch(e){}
+      if(detailState===st) paintDetail();
+    }catch(e){ if(error.isConnected) error.textContent='参考画像を外せませんでした。'+e.message; }
+    finally{ st.commonBusy=false; if(button.isConnected) button.disabled=false; }
+  });
+}
+
+async function flushCommon(st){
+  clearTimeout(st.commonTimer);
+  const value=st.commonPending;
+  if(value===undefined) return;
+  st.commonPending=undefined;
+  if(value===st.req.instructions) return;
+  const previous=st.req.instructions;
+  st.req.instructions=value;
+  try{ await saveRequest(st.req,'common instructions: '+st.req.id); }
+  catch(e){
+    st.req.instructions=previous;
+    if(detailState===st) document.getElementById('commonError').textContent='共通の画像指示を保存できませんでした。';
+  }
 }
 
 function blockErr(bid, msg){
@@ -1101,6 +1234,13 @@ function wireDetail(){
     if(n) n.addEventListener('input', () => onFieldInput(b.id, 'note', n.value));
     const k = document.getElementById('kind-'+b.id);
     if(k) k.addEventListener('change', () => { void changeKind(b.id, k.value); });
+    for(const [prefix, field] of [['motion','motion'],['role','attachmentRole']]){
+      const select = document.getElementById(prefix+'-'+b.id);
+      if(select) select.addEventListener('change', () => {
+        onFieldInput(b.id, field, select.value);
+        void commitField(b.id, field);
+      });
+    }
     const f = document.getElementById('file-'+b.id);
     if(f) f.addEventListener('change', () => {
       const file = f.files && f.files[0];
@@ -1144,6 +1284,11 @@ async function changeKind(bid, value){
   if(!b || b.kind === value) return;
   pushChange(req, b, 'kind', b.kind, value);
   b.kind = value;
+  if(fullFrame(value)) b.motion = '';
+  if(fullFrame(value) || !document.getElementById('motion-'+bid)){
+    await flushPending();
+    if(detailState===st) paintDetail();
+  }
   try{ await saveRequest(req, 'update: '+req.id+' '+bid); }
   catch(e){ detailErr('保存に失敗: '+e.message); }
 }
@@ -1276,6 +1421,7 @@ async function handleBlockAction(act, bid, btn){
     const oldPath = b.attachBlobKey;
     b.attachBlobKey = '';
     b.attachMimeType = '';
+    b.attachmentRole = 'use';
     try{ await saveRequest(req, 'detach: '+req.id+' '+bid); }
     catch(e){ detailErr('保存に失敗: '+e.message); }
     if(oldPath && !req.blocks.some(x=>x.attachBlobKey===oldPath)){
@@ -1395,6 +1541,7 @@ async function deleteRequest(){
     await runSave(async () => {
       const paths = new Set([`requests/${req.id}/request.json`]);
       for(const b of req.blocks){ if(b.attachBlobKey) paths.add(b.attachBlobKey); }
+      for(const ref of req.references) if(ref.path) paths.add(ref.path);
       for(const p of paths){ try{ await deleteFile(p, 'delete: '+req.id); }catch(e){} }
       const idx = (await loadIndex()).filter(e=>e.id!==req.id);
       await writeJSON('requests/index.json', idx, 'index: delete '+req.id);
