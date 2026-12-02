@@ -170,6 +170,7 @@ const imgExt = mime => mime==='image/jpeg' ? 'jpg' : mime==='image/webp' ? 'webp
 
 async function gh(path, opts={}){
   const res = await fetch(`https://api.github.com/repos/${dataRepo()}/contents/${path}`, {
+    cache: 'no-store',
     ...opts,
     headers:{'Authorization':'Bearer '+token(), 'Accept': opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opts.headers||{})}
   });
@@ -183,6 +184,7 @@ async function gh(path, opts={}){
 }
 async function ghApi(path, opts={}){
   const res = await fetch(`https://api.github.com/repos/${dataRepo()}/${path}`, {
+    cache: 'no-store',
     ...opts,
     headers:{'Authorization':'Bearer '+token(), 'Accept':'application/vnd.github+json', 'Content-Type':'application/json', ...(opts.headers||{})}
   });
@@ -193,7 +195,14 @@ async function ghApi(path, opts={}){
 async function readJSON(path){
   const res = await gh(path, {raw:true});
   if(!res) return null;
-  return JSON.parse(await res.text());
+  const parsed = JSON.parse(await res.text());
+  /* rawで返らずAPIオブジェクト形式で返った場合はcontentをデコードして読む */
+  if(parsed && !Array.isArray(parsed) && typeof parsed.content === 'string' && parsed.encoding === 'base64'){
+    const bin = atob(parsed.content.replace(/\n/g, ''));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  return parsed;
 }
 async function fileSha(path){
   const res = await gh(path);
@@ -352,7 +361,8 @@ function clearMsgs(){ $app.querySelectorAll('.err,.ok').forEach(e=>e.remove()); 
 
 async function loadIndex(){
   if(cache.index) return cache.index;
-  cache.index = (await readJSON('requests/index.json')) || [];
+  const rawIdx = await readJSON('requests/index.json');
+  cache.index = Array.isArray(rawIdx) ? rawIdx : [];
   return cache.index;
 }
 async function saveIndexEntry(req){
@@ -391,7 +401,8 @@ async function saveRequest(req, message){
 }
 async function loadPrompts(){
   if(cache.prompts) return cache.prompts;
-  cache.prompts = (await readJSON('prompts.json')) || [];
+  const rawPr = await readJSON('prompts.json');
+  cache.prompts = Array.isArray(rawPr) ? rawPr : [];
   return cache.prompts;
 }
 async function savePrompts(list, message){
