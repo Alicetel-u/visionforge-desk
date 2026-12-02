@@ -195,6 +195,32 @@
     :root{--paper:#201913;--ink:#f5e8d9;--line:#49382a;--lift:0 14px 42px #0004;}
     .brand-mark{background:#ffc273;color:#30251d;}
   }
+  .desk-list{width:min(100%,1100px);}
+  .compose-heading{padding:16px 20px;}
+  .compose-heading h1{font-size:clamp(25px,3.2vw,36px);}
+  .compose-heading p{margin-top:5px;}
+  .compose-fields{display:grid;grid-template-areas:"input" "actions" "preview";gap:12px;padding:16px 20px;}
+  .compose-input{grid-area:input;min-width:0;}
+  .compose-fields #fScript{height:clamp(84px,24dvh,260px);min-height:0;resize:none;}
+  .compose-preview{grid-area:preview;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--paper);}
+  .compose-preview summary{padding:9px 12px;cursor:pointer;font-size:14px;font-weight:650;}
+  .compose-preview summary span{margin-left:5px;color:var(--dim);font-weight:500;}
+  .compose-preview #livePreview{padding:0 8px 8px;}
+  .compose-preview .preview-box{max-height:clamp(70px,26dvh,270px);margin:0;overflow:auto;}
+  .compose-preview .dim-sm{margin:0;padding:8px;}
+  .compose-actions{grid-area:actions;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:12px;}
+  .compose-actions #splitBtn{margin:0;}
+  .compose-actions #createErr:empty{display:none;}
+  .compose-actions #createErr{flex:1;}
+  @media(min-width:780px){
+    .compose-fields{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"input preview" "actions actions";align-items:start;gap:14px 18px;}
+    .compose-actions #splitBtn{width:auto;}
+  }
+  @media(max-width:779px){
+    .compose-heading,.compose-fields{padding:12px 14px;}
+    .compose-actions{flex-direction:column;align-items:stretch;gap:4px;}
+    .compose-actions #splitBtn{width:100%;}
+  }
 </style>
 </head>
 <body>
@@ -573,13 +599,20 @@ function createCardHTML(){
       <p>台本は空行でシーンに分けられます。</p>
     </div>
     <div class="compose-fields">
+      <div class="compose-input">
       <label class="flabel top" for="fTitle">タイトル</label>
       <input type="text" class="field" id="fTitle" placeholder="省略すると最初の字幕が入ります">
       <label class="flabel" for="fScript">台本</label>
       <textarea class="field" id="fScript" rows="8" placeholder="ここに台本を貼り付け"></textarea>
-      <div id="livePreview"></div>
-      <div id="createErr"></div>
-      <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>ブロックに分けて下書き作成</button>
+      </div>
+      <div class="compose-actions">
+        <div id="createErr"></div>
+        <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>下書き作成</button>
+      </div>
+      <details class="compose-preview" ${matchMedia('(min-width: 780px)').matches ? 'open' : ''}>
+        <summary>分割プレビュー <span id="previewCount" aria-live="polite"></span></summary>
+        <div id="livePreview"><p class="dim-sm">台本を入力すると、分割結果を確認できます。</p></div>
+      </details>
     </div>
   </section>`;
 }
@@ -589,9 +622,12 @@ function renderLivePreview(){
   const blocks = splitScript(script);
   const pv = document.getElementById('livePreview');
   document.getElementById('splitBtn').disabled = blocks.length === 0;
-  if(!blocks.length){ pv.innerHTML = ''; return; }
+  document.getElementById('previewCount').textContent = blocks.length ? blocks.length + 'シーン' : '';
+  if(!blocks.length){
+    pv.innerHTML = '<p class="dim-sm">台本を入力すると、分割結果を確認できます。</p>';
+    return;
+  }
   pv.innerHTML = `
-    <p class="live-count">→ ${blocks.length}ブロックに分かれるよ</p>
     <ol class="preview-box">
       ${blocks.map((b,i)=>`
       <li class="preview-item">
