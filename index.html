@@ -1193,11 +1193,24 @@ function renderSettings(){
     <div class="card">
       <label class="flabel top" for="fToken">GitHubトークン</label>
       <input type="password" class="field" id="fToken" value="${esc(token())}" placeholder="github_pat_...">
+      <button type="button" class="btn btn-block" id="copyToken" style="margin-top:8px;">コピー</button>
+      <span class="dim-sm" id="copyState" style="margin-left:8px;"></span>
       <label class="flabel" for="fRepo">データリポジトリ</label>
       <input type="text" class="field" id="fRepo" value="${esc(dataRepo())}">
       <button type="button" class="btn btn-primary btn-block" id="saveSettings" style="margin-top:12px;">保存</button>
     </div>`;
   document.getElementById('backList').onclick = () => { view = {name:'list'}; render(); };
+  document.getElementById('copyToken').onclick = async () => {
+    const el = document.getElementById('fToken');
+    const st = document.getElementById('copyState');
+    try{ await navigator.clipboard.writeText(el.value); st.textContent = 'コピーしたよ'; }
+    catch(e){
+      const was = el.type; el.type = 'text'; el.select();
+      try{ document.execCommand('copy'); st.textContent = 'コピーしたよ'; }
+      catch(e2){ st.textContent = 'コピーできなかった'; }
+      el.type = was;
+    }
+  };
   document.getElementById('saveSettings').onclick = () => {
     localStorage.setItem(LS_TOKEN, document.getElementById('fToken').value.trim());
     localStorage.setItem(LS_REPO, document.getElementById('fRepo').value.trim() || DEFAULT_REPO);
