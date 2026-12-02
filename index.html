@@ -99,7 +99,7 @@
   .err{color:var(--red); font-weight:600; font-size:14px;}
   .ok{background:var(--surface); border:1px solid var(--border); color:var(--text);
     border-radius:8px; padding:10px; font-size:14px;}
-  .hidden{display:none;}
+  .hidden,.thumb.hidden,.thumb-fail.hidden{display:none;}
   .chiprow{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
   .chip{font:inherit; font-size:14px; border:1px solid var(--border); background:transparent; color:var(--text);
     border-radius:999px; padding:6px 12px; min-height:32px; cursor:pointer;}
@@ -903,7 +903,7 @@ function blockCardHTML(b, editable, prompts){
     <input type="file" class="hidden" id="file-${esc(b.id)}" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="ブロック${b.position}にそのまま配置する画像を添付">
     ${b.attachBlobKey ? `
     <div class="attach-box">
-      <div class="thumb-fail hidden" id="thumbfail-${esc(b.id)}">画像を読み込めなかったよ</div>
+      <div class="thumb-fail hidden" id="thumbfail-${esc(b.id)}">添付画像を読み込めませんでした</div>
       <img class="thumb hidden" id="thumb-${esc(b.id)}" alt="添付した画像">
       <div class="attach-btns">
         <button type="button" class="btn" data-act="attach" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>付け替え</button>
@@ -1052,7 +1052,9 @@ function syncWorkspacePreview(){
   else image.removeAttribute('src');
   image.classList.toggle('hidden', !src);
   empty.classList.toggle('hidden', Boolean(src));
-  empty.textContent = b ? (b.attachBlobKey ? '添付画像を読み込み中' : '添付画像なし') : 'ブロックを追加してください';
+  const failed = b && document.getElementById('thumbfail-'+b.id)?.matches(':not(.hidden)');
+  empty.textContent = failed ? '添付画像を読み込めませんでした' :
+    b ? (b.attachBlobKey ? '添付画像を読み込み中' : '添付画像なし') : 'ブロックを追加してください';
 }
 
 function blockErr(bid, msg){
@@ -1064,18 +1066,20 @@ function detailErr(msg){
   if(el) el.innerHTML = msg ? `<p class="err" role="alert">${esc(msg)}</p>` : '';
 }
 async function loadThumb(b){
-  const url = await fetchImageURL(b.attachBlobKey);
   const img = document.getElementById('thumb-'+b.id);
   const fail = document.getElementById('thumbfail-'+b.id);
-  if(!img && !fail) return;
-  if(url){
-    if(img){ img.src = url; img.classList.remove('hidden'); }
-    if(detailState?.selectedBlockId === b.id) syncWorkspacePreview();
-    if(fail) fail.classList.add('hidden');
-  }else if(fail){
-    fail.classList.remove('hidden');
-    if(detailState?.selectedBlockId === b.id) document.getElementById('previewEmpty').textContent = '添付画像を読み込めませんでした';
+  if(!img || !fail) return;
+  const url = await fetchImageURL(b.attachBlobKey);
+  let loaded = false;
+  if(url && img.isConnected){
+    img.src = url;
+    try{ await img.decode(); loaded = true; }catch(e){ /* Malformed image. */ }
   }
+  if(!img.isConnected) return;
+  if(!loaded) img.removeAttribute('src');
+  img.classList.toggle('hidden', !loaded);
+  fail.classList.toggle('hidden', loaded);
+  if(detailState?.selectedBlockId === b.id) syncWorkspacePreview();
 }
 
 function wireDetail(){
