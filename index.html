@@ -471,7 +471,7 @@ function normBlock(b){
     text: b.text ?? '',
     note: b.note ?? '',
     kind: b.kind ?? '',
-    motion: b.motion ?? '',
+    motion: fullFrame(b.kind) ? '' : (b.motion ?? 'floatY'),
     attachmentRole: b.attachmentRole === 'reference' ? 'reference' : 'use',
     status: b.status ?? 'pending',
     attachBlobKey: b.attachBlobKey ?? '',
@@ -486,7 +486,12 @@ function normRequest(req){
   req.title = req.title ?? '';
   req.script = req.script ?? '';
   req.status = req.status ?? 'draft';
-  req.blocks = (req.blocks || []).map(normBlock);
+  const rawBlocks = req.blocks || [];
+  if(rawBlocks.length){
+    if(!rawBlocks[0].kind) rawBlocks[0].kind = 'thumbnail';
+    if(rawBlocks.length > 1 && !rawBlocks[rawBlocks.length-1].kind) rawBlocks[rawBlocks.length-1].kind = 'endcard';
+  }
+  req.blocks = rawBlocks.map(normBlock);
   req.replies = req.replies || [];
   req.instructions = typeof req.instructions === 'string' ? req.instructions : '';
   req.references = Array.isArray(req.references) ? req.references : [];
@@ -495,7 +500,7 @@ function normRequest(req){
 }
 /* Fields a freshly created/duplicated block carries (panel-aligned). */
 function freshBlockFields(){
-  return {attachBlobKey:'', attachMimeType:'', attachmentRole:'use', motion:'', decided:false, redoNote:'', placedCharaId:''};
+  return {attachBlobKey:'', attachMimeType:'', attachmentRole:'use', motion:'floatY', decided:false, redoNote:'', placedCharaId:''};
 }
 
 /* 台本の分割: 空行区切り。（…）は指示へ抽出。指示だけの段落は前のブロックの指示へ */
@@ -727,7 +732,7 @@ function wireCreate(){
     const blocks = trimmed.map((b,i) => ({
       ...b, ...freshBlockFields(),
       kind: i===0 ? 'thumbnail' : i===trimmed.length-1 ? 'endcard' : '',
-      motion: i>0 && i<trimmed.length-1 ? 'sway' : ''
+      motion: i>0 && i<trimmed.length-1 ? 'floatY' : ''
     }));
     const titleInput = document.getElementById('fTitle').value.trim();
     const id = 'req-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
