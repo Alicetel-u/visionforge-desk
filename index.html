@@ -14,11 +14,9 @@
     --emerald:#059669; --neon:#00e676; --sky:#0284c7; --red:#ef4444; --red-strong:#dc2626;
     --red-border:#f87171; --neutral:#737373;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#171310; --surface:#221b16; --surface2:#1b1511; --text:#f2e9dd; --dim:#a89880;
-      --border:#3a2f26; --accent:#f5a623;
-    }
+  :root[data-theme="dark"]{
+    --bg:#171310; --surface:#221b16; --surface2:#1b1511; --text:#f2e9dd; --dim:#a89880;
+    --border:#3a2f26; --accent:#f5a623;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; background:var(--bg); color:var(--text);
@@ -130,6 +128,10 @@
   .modal-check{width:64px; height:64px; border-radius:999px; background:var(--accent); color:#000;
     font-size:36px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto;}
   .modal-title{font-size:24px; font-weight:700; margin:12px 0 0;}
+  .oprow{display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;}
+  .oprow .btn{flex:1;}
+  .split-chooser{display:flex; flex-direction:column; gap:4px; margin-top:8px;}
+  .split-line{background:var(--bg); border-radius:8px; padding:8px 10px; font-size:14px; white-space:pre-wrap; word-break:break-word;}
   .pc-block-nav,.pc-preview{display:none;}
   .request-block,.request-main,.request-sidebar{min-width:0;}
   .request-sidebar{display:grid;gap:12px;}
@@ -191,9 +193,7 @@
     .workspace{display:grid;grid-template-columns:minmax(0,1fr);}
     .compose-fields #splitBtn{width:100%;}
   }
-  @media(prefers-color-scheme:dark){
-    :root{--paper:#201913;--ink:#f5e8d9;--line:#49382a;--lift:0 14px 42px #0004;}
-  }
+  :root[data-theme="dark"]{--paper:#201913;--ink:#f5e8d9;--line:#49382a;--lift:0 14px 42px #0004;}
   .desk-list{width:min(100%,1100px);}
   .compose-heading{padding:16px 20px;}
   .compose-heading h1{font-size:clamp(25px,3.2vw,36px);}
@@ -259,15 +259,13 @@
     .brand-icon{width:28px;height:28px;}
     .compose-heading{padding-left:17px;}
   }
-  @media(prefers-color-scheme:dark){
-    :root{
-      --paper:#171823;--bg:#202130;--surface:#252638;--surface2:#30314a;
-      --ink:#f4f3fa;--text:#ebeaf6;--dim:#b9b9d1;--line:#3d3f58;--border:#454660;
-      --accent:#bab9ff;--action:#bcb9ff;--action-fg:#25223f;--focus:#c1bbff;
-      --lift:0 2px 4px #0003,0 14px 36px #0003;
-    }
-    body{background:radial-gradient(ellipse 800px 380px at 50% 0%,#282844 0%,transparent 85%),var(--paper);}
+  :root[data-theme="dark"]{
+    --paper:#171823;--bg:#202130;--surface:#252638;--surface2:#30314a;
+    --ink:#f4f3fa;--text:#ebeaf6;--dim:#b9b9d1;--line:#3d3f58;--border:#454660;
+    --accent:#bab9ff;--action:#bcb9ff;--action-fg:#25223f;--focus:#c1bbff;
+    --lift:0 2px 4px #0003,0 14px 36px #0003;
   }
+  :root[data-theme="dark"] body{background:radial-gradient(ellipse 800px 380px at 50% 0%,#282844 0%,transparent 85%),var(--paper);}
   .btn-decided{min-width:68px;}
   .pc-block.is-decided,.pc-block.is-decided[aria-pressed="true"]{border:3px solid var(--neon);box-shadow:0 0 10px #00e67655;}
   .pc-block.is-decided .numbadge-sm{background:var(--neon);color:#052e1b;}
@@ -276,10 +274,14 @@
   .common-reference .flex1{text-align:left;overflow-wrap:anywhere;}
   .common-preview{width:auto;max-width:100%;max-height:210px;object-fit:contain;margin-top:10px;}
 </style>
+<script>
+(function(){try{var t=localStorage.getItem('desk_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
 </head>
 <body>
 <header>
   <img class="brand-icon" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFkklEQVR42u2b3W8UVRiH+RP6B2i73a9uabtl2y5b2gSUJk28sQt+Qtu1X+y221YKFC2ttEskBQpp/UK8YiHGRDBisUpAhb2pGr3RRO/0gmiMV2av8MKb1/NOZ9hzZpad887sbj+GSX7XM88z55x5zzlztm17fMlfkbZUNLIrtcSSieyag52Y1lk1JyGs5A0IRzAz0ILZOa3mBDQrmYLm8BQ0hV9fS8trSkItx9VMQqh5EnY0H1tL01EljU1H1ExAY2gCgqHDa9nxKjQoGc+wLDU0jkWLCt3adqqCJcWSZQKAwcMGhFczBvWNmNEsS6o+mKywCx9FcBbYRPBrCSahLpjM1gVHolbh0wi+ieFZRtQMp50MD9sblKSdDM+SgNr6RFqmz29VeJY4JlpotM9ucXiWQ9lA/aGKfAJSDoCHAKZuKJVPQNYh8JisscJzDjzLINTUDebGArW8dQ78dszAEi8g4zB4TIYT4Dh4ln54KMAOfOczZ2FhcRU+v/UX/PQrlCXLX/4JZ87fhT17ZyzD+wUBFuHHj1yHb3/8t2zg+uC9h8euWIL31/bpBdDh1wtcn8RomgyvE0Bv9vybv8ma/0D8Stn6fKz/EusGf3At4QHsfnqKBO+rfSUngDrgYZ/n4dt3z5Z9wGuJTMDyFzkJ8wtfk+B9AUEAbbTnB7xyvnn9gNfb935uYGQyKPC+QIwTQPzU8f1vvT91/LNQ4HUCaN95QYAEfH/sVMm+8/yzUOC9gd6cAGqRw99U5s3/9/dt+OrGVWhrP1b0IkcUIA8vCiBWeAYBJs0eBWD++X0FxkdOF7XCMwqQg/fW9OgFyJe3ggCJPq8J0PL9nY+gs/N4UcpbUYA8vE4ArbbXCzAb8PQCtNYwP3fBdm3PPwsF3lPTnRNAndjwN5UZ7fMJ0PLL6jXYv2/K8sRGEECA9/gFAbRZnVFA4U9dIQFa3ll4y9LERi9AFt7jP8gJIE5pRQHm33kZAZj7P9+AWPcMaWLDPwsFXhBAnc8LAiSKHFkBWtIX32OTs6RUbS8IIMC7/Qd0AgiLGfxNZSo8qgBlkPxtBZLxWdPyVhQgDy8KIK7kGASYVHj2BBQub/UCZOHdvpdFAZRlLEGARHlLhb988V02NxmRqu35Z6HACwKoa3j8TWVqe8og2HPwBGlWZxAgCV/te0kvQH5WJwowr+1l4N8+t0iez2OTFwQQ4Ku9ggDalNYooHBtX7gQ+hi6uiYtwecTIAtf7X2RE0Ccz4sCzCc2jxrkTs+eIy9j6T91/LNQ4F28AOpiBn9TmVmdHv672x9CR8dh2/AGAQR4l/cFnQDCSo4owHxKK37a5sirt4UqPFGAPLwogLiMZRBgMqVF+DufXmbV3WhR4fMJkIV3eZ4XBVDW8AQBEvP53u5pS+v2MrU9/ywU+CpeAHUBk79pMffqqPDY5w0CJOGrPM/pBciv3uLenHbT2MAH6wZ/oGfx4XN8tnKfBF/lFgTQlq7PXrgnbFSGW4+WHT4YGlKgted488wtEnyVez8ngLhu/1THSWFrDCXgdlU53zwPv/rDA4i0j5PgK3kBVjYthseubpjN0YHEJTJ8pXufToCFTQuUsJ7b4/jmrcKLAmzs2OzZOw3z578RNipLHWz+2OetNHsNvrI6mhNQzt9SrPR5aoUnA/+kKEA5bOAoeJYML2DJWfBdmNxvcnjMxFHwLiXiT9PqMRNb8EPJm5C+BiVNX+IT2/BPuJ7NGv4VVs/Y2HrzpYbXYhMeY/xZGg8YqWdsLDf7weRy6VtA/Lpd+CxL/sNUeMBoq/Z5FR5T+BAVHjDawvBy54bwgJFj4bULDxg5Fj4nIR5Vz9hsVvisaZ83u/CAEZ6xwWMmmwgewVOPHO2tXnjMBE9a4GGDjVjbY3lrqPAeX4Wv/wHLqycHJ+4OLwAAAABJRU5ErkJggg==" width="32" height="32" alt=""><div class="title">VS 制作リクエスト</div>
+  <button type="button" class="btn btn-sm" id="themeBtn">ダーク</button>
   <button type="button" class="btn btn-sm" id="settingsBtn">設定</button>
 </header>
 <main id="app"></main>
@@ -908,7 +910,9 @@ function blockInstructionLines(b){
 
 function blockCardHTML(b, editable, prompts){
   const st = detailState;
-  const lines = Math.max(2, Math.min(8, (b.text || '').split('\n').length));
+  const textLines = (b.text || '').split('\n');
+  const lines = Math.max(2, Math.min(8, textLines.length));
+  const isLastBlock = st.req.blocks.length > 0 && st.req.blocks[st.req.blocks.length-1].id === b.id;
   return `
   <div data-block-card="${esc(b.id)}" class="card request-block${b.decided ? ' decided' : ''}">
     <div class="row">
@@ -916,14 +920,8 @@ function blockCardHTML(b, editable, prompts){
       <span class="flex1"></span>
       <button type="button" class="btn btn-sm btn-decided ${b.decided ? 'on' : 'off'}" data-act="decided" data-bid="${esc(b.id)}" aria-pressed="${b.decided}" aria-label="ブロック${b.position}の決定" ${!editable ? 'disabled' : ''}>${b.decided ? '✓ 決定' : '決定'}</button>
       ${b.status==='placed' ? '<span class="pill pill-placed">配置済み</span>' : b.status==='redo' ? '<span class="pill pill-redo">差し戻し中</span>' : ''}
-      <button type="button" class="btn btn-sm" data-act="dup" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を複製">複製</button>
-      <button type="button" class="btn btn-sm btn-danger" data-act="del" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を削除">削除</button>
     </div>
     <textarea class="field" id="text-${esc(b.id)}" rows="${lines}" style="margin-top:8px;" aria-label="ブロック${b.position}の台本">${esc(b.text)}</textarea>
-    <div class="row" style="margin-top:6px;">
-      ${editable ? `<button type="button" class="btn btn-sm" data-act="split" data-bid="${esc(b.id)}">カーソル位置で分割</button>` : ''}
-      <span class="dim-xs" id="splitmsg-${esc(b.id)}" role="status"></span>
-    </div>
     <label class="flabel" for="kind-${esc(b.id)}">種類</label>
     <select class="field" id="kind-${esc(b.id)}" aria-label="ブロック${b.position}の種類" ${editable ? '' : 'disabled'}>${kindOpts(b, st.req.blocks.length)}</select>
     ${!fullFrame(b.kind) ? `<label class="flabel" for="motion-${esc(b.id)}">モーション</label>
@@ -961,6 +959,17 @@ function blockCardHTML(b, editable, prompts){
       </div>
     </div>` : ''}
     ${b.status==='redo' ? `<p class="redo-box">差し戻し中${b.redoNote ? ': '+esc(b.redoNote) : ''}</p>` : ''}
+    <div class="oprow">
+      <button type="button" class="btn" data-act="add-below" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>＋ ブロック追加</button>
+      <button type="button" class="btn" data-act="split-open" data-bid="${esc(b.id)}" ${editable && textLines.length>=2 ? '' : 'disabled'}>段落で分割</button>
+      ${st.dupOpen.has(b.id) ? `<button type="button" class="btn" data-act="dup-above" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>上に複製</button>
+      <button type="button" class="btn" data-act="dup-below" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>下に複製</button>` : `<button type="button" class="btn" data-act="dup-open" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>複製</button>`}
+      <button type="button" class="btn btn-danger" data-act="del" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>削除</button>
+    </div>
+    ${st.splitOpen.has(b.id) ? `<div class="split-chooser">
+      ${textLines.map((line,i)=>`<div class="split-line">${esc(line)}</div>${i<textLines.length-1 ? `<button type="button" class="btn btn-sm" data-act="split-at" data-bid="${esc(b.id)}" data-line="${i}">ここで分割</button>` : ''}`).join('')}
+    </div>` : ''}
+    <button type="button" class="btn btn-block" data-act="next-block" data-bid="${esc(b.id)}" style="margin-top:8px;" ${isLastBlock ? 'disabled' : ''}>次のブロック</button>
   </div>`;
 }
 
@@ -1004,6 +1013,21 @@ function modalHTML(req){
   </div>`;
 }
 
+function delBlockModalHTML(req){
+  const st = detailState;
+  const b = st.delBlockId ? req.blocks.find(x=>x.id===st.delBlockId) : null;
+  if(!b) return '';
+  return `
+  <div class="modal-overlay" role="dialog" aria-modal="true" aria-label="ブロック削除">
+    <div class="modal-card">
+      <p class="modal-title">ブロック${b.position}</p>
+      <p class="dim-sm" style="margin-top:8px; white-space:pre-wrap; word-break:break-word;">${esc((b.text || '').split('\n')[0])}</p>
+      <button type="button" class="btn btn-danger-solid btn-block" data-act="del-confirm" data-bid="${esc(b.id)}" style="margin-top:16px;">削除</button>
+      <button type="button" class="btn btn-block" id="blockDelCancel" style="margin-top:8px;">やめる</button>
+    </div>
+  </div>`;
+}
+
 function paintDetail(){
   const st = detailState;
   const req = st.req;
@@ -1034,7 +1058,6 @@ function paintDetail(){
       </section>
       <section class="stack-sm request-main" aria-label="ブロックの編集">
         ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
-        <button type="button" class="btn btn-block" id="addBlock" ${editable ? '' : 'disabled'}>＋ ブロックを追加</button>
       </section>
     </div>
     <div class="request-sidebar">
@@ -1059,7 +1082,8 @@ function paintDetail(){
       }).join('')}
     </div>` : ''}
     </div>
-    ${st.justSubmitted ? modalHTML(req) : ''}`;
+    ${st.justSubmitted ? modalHTML(req) : ''}
+    ${delBlockModalHTML(req)}`;
   wireDetail();
   wireCommonSettings(st);
   const selection = req.blocks.find(b=>b.id===st.selectedBlockId) || req.blocks[0];
@@ -1261,8 +1285,6 @@ function wireDetail(){
   $app.querySelectorAll('[data-act]').forEach(btn => {
     btn.addEventListener('click', () => { void handleBlockAction(btn.dataset.act, btn.dataset.bid, btn); });
   });
-  const addBtn = document.getElementById('addBlock');
-  if(addBtn) addBtn.onclick = () => { void addBlock(); };
   const sumT = document.getElementById('summaryToggle');
   if(sumT) sumT.onclick = async () => { st.summaryOpen = !st.summaryOpen; await flushPending(); paintDetail(); };
   const sub = document.getElementById('submitBtn');
@@ -1273,6 +1295,8 @@ function wireDetail(){
   if(delBtn) delBtn.onclick = () => { st.confirmReqDel = true; paintDetail(); };
   const delConfirm = document.getElementById('delReqConfirm');
   if(delConfirm) delConfirm.onclick = () => { void deleteRequest(); };
+  const blockDelCancel = document.getElementById('blockDelCancel');
+  if(blockDelCancel) blockDelCancel.onclick = () => { st.delBlockId = null; paintDetail(); };
   const okBtn = document.getElementById('modalOk');
   if(okBtn) okBtn.onclick = () => { st.justSubmitted = false; paintDetail(); };
   const backBtn = document.getElementById('modalBack');
@@ -1303,11 +1327,9 @@ async function handleBlockAction(act, bid, btn){
   const req = st.req;
   const b = req.blocks.find(x=>x.id===bid);
   if(act === 'del'){
-    /* Two-step confirm, swapped in place so in-flight drafts survive. */
-    btn.textContent = '本当に削除';
-    btn.classList.remove('btn-danger');
-    btn.classList.add('btn-danger-solid');
-    btn.dataset.act = 'del-confirm';
+    await flushPending();
+    st.delBlockId = bid;
+    paintDetail();
     return;
   }
   if(!b) return;
@@ -1370,10 +1392,17 @@ async function handleBlockAction(act, bid, btn){
     }
     return;
   }
-  if(act === 'dup'){
+  if(act === 'dup-open'){
+    await flushPending();
+    if(st.dupOpen.has(bid)) st.dupOpen.delete(bid); else st.dupOpen.add(bid);
+    paintDetail();
+    return;
+  }
+  if(act === 'dup-above' || act === 'dup-below'){
     await flushPending();
     const copy = {...b, id: newBlockId(), status:'pending', placedCharaId:'', redoNote:'', decided:false};
-    req.blocks.splice(req.blocks.indexOf(b)+1, 0, copy);
+    req.blocks.splice(req.blocks.indexOf(b) + (act === 'dup-below' ? 1 : 0), 0, copy);
+    st.dupOpen.delete(bid);
     st.selectedBlockId = copy.id;
     renumber(req);
     try{ await saveRequest(req, 'duplicate: '+req.id+' '+bid); }
@@ -1381,7 +1410,31 @@ async function handleBlockAction(act, bid, btn){
     paintDetail();
     return;
   }
+  if(act === 'add-below'){
+    await flushPending();
+    const nb = {id: newBlockId(), position: 0, text:'', note:'', kind:'', status:'pending', ...freshBlockFields()};
+    req.blocks.splice(req.blocks.indexOf(b)+1, 0, nb);
+    st.selectedBlockId = nb.id;
+    renumber(req);
+    try{ await saveRequest(req, 'add block: '+req.id+' '+bid); }
+    catch(e){ detailErr('保存に失敗: '+e.message); }
+    paintDetail();
+    return;
+  }
+  if(act === 'next-block'){
+    const next = req.blocks[req.blocks.indexOf(b)+1];
+    if(!next) return;
+    selectWorkspaceBlock(next.id);
+    $app.querySelectorAll('[data-block-card]').forEach(card=>{
+      if(card.dataset.blockCard===next.id) card.scrollIntoView({block:'nearest'});
+    });
+    $app.querySelectorAll('[data-select-block]').forEach(navBtn=>{
+      if(navBtn.dataset.selectBlock===next.id) navBtn.scrollIntoView({block:'nearest'});
+    });
+    return;
+  }
   if(act === 'del-confirm'){
+    st.delBlockId = null;
     await flushPending();
     const attachPath = b.attachBlobKey;
     req.blocks.splice(req.blocks.indexOf(b), 1);
@@ -1395,25 +1448,21 @@ async function handleBlockAction(act, bid, btn){
     paintDetail();
     return;
   }
-  if(act === 'split'){
-    const ta = document.getElementById('text-'+bid);
-    const msgEl = document.getElementById('splitmsg-'+bid);
-    const idx = ta ? (ta.selectionStart ?? 0) : 0;
-    const current = ta ? ta.value : b.text;
-    if(idx <= 0 || idx >= current.length){
-      if(msgEl) msgEl.textContent = '分ける位置にカーソルを置いてから押してね';
-      return;
-    }
-    const beforeText = current.slice(0, idx).replace(/\s+$/, '');
-    const afterText = current.slice(idx).replace(/^\s+/, '');
-    if(!beforeText || !afterText){
-      if(msgEl) msgEl.textContent = '前後の両方に台本が残る位置で分けてね';
-      return;
-    }
+  if(act === 'split-open'){
     await flushPending();
-    b.text = beforeText;
-    const nb = {id: newBlockId(), position: 0, text: afterText, note:'', kind:'', status:'pending', ...freshBlockFields()};
+    if(st.splitOpen.has(bid)) st.splitOpen.delete(bid); else st.splitOpen.add(bid);
+    paintDetail();
+    return;
+  }
+  if(act === 'split-at'){
+    await flushPending();
+    const lines = (b.text || '').split('\n');
+    const cut = Number(btn.dataset.line);
+    if(!(cut >= 0 && cut < lines.length-1)) return;
+    b.text = lines.slice(0, cut+1).join('\n');
+    const nb = {id: newBlockId(), position: 0, text: lines.slice(cut+1).join('\n'), note:'', kind:'', status:'pending', ...freshBlockFields()};
     req.blocks.splice(req.blocks.indexOf(b)+1, 0, nb);
+    st.splitOpen.delete(bid);
     st.selectedBlockId = nb.id;
     renumber(req);
     try{ await saveRequest(req, 'split: '+req.id+' '+bid); }
@@ -1504,18 +1553,6 @@ async function attachImage(bid, file){
   }
 }
 
-async function addBlock(){
-  const st = detailState;
-  const req = st.req;
-  await flushPending();
-  st.selectedBlockId = newBlockId();
-  req.blocks.push({id: st.selectedBlockId, position: req.blocks.length+1, text:'', note:'', kind:'', status:'pending', ...freshBlockFields()});
-  renumber(req);
-  try{ await saveRequest(req, 'add block: '+req.id); }
-  catch(e){ detailErr('保存に失敗: '+e.message); }
-  paintDetail();
-}
-
 async function submitRequest(){
   const st = detailState;
   const req = st.req;
@@ -1576,7 +1613,8 @@ async function renderDetail(){
   let prompts = [];
   try{ prompts = await loadPrompts(); }catch(e){}
   detailState = {req, prompts, pending:{}, timers:{}, titlePending:null, titleTimer:null,
-    redoOpen:new Set(), savingDecisions:new Set(), summaryOpen:false, justSubmitted:false, confirmReqDel:false};
+    redoOpen:new Set(), savingDecisions:new Set(), summaryOpen:false, justSubmitted:false, confirmReqDel:false,
+    splitOpen:new Set(), dupOpen:new Set(), delBlockId:null};
   paintDetail();
 }
 
@@ -1622,6 +1660,15 @@ const requestedId = new URLSearchParams(location.hash.slice(1)).get('request');
 if(requestedId && /^[a-z0-9_-]{1,100}$/i.test(requestedId)){
   view = token() ? {name:'detail', id:requestedId} : {name:'settings'};
 }
+const themeBtn = document.getElementById('themeBtn');
+function syncThemeBtn(){ themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? 'ライト' : 'ダーク'; }
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try{ localStorage.setItem('desk_theme', next); }catch(e){}
+  syncThemeBtn();
+};
+syncThemeBtn();
 render();
 </script>
 </body>
