@@ -128,6 +128,32 @@
   .modal-check{width:64px; height:64px; border-radius:999px; background:var(--accent); color:#000;
     font-size:36px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto;}
   .modal-title{font-size:24px; font-weight:700; margin:12px 0 0;}
+  .pc-block-nav,.pc-preview{display:none;}
+  .request-block,.request-main,.request-sidebar{min-width:0;}
+  .request-sidebar{display:grid;gap:12px;}
+  .btn:focus-visible,.listitem:focus-visible,.field:focus-visible,.pc-block:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  @media(max-width:979px){
+    .btn,.collapse-head{min-height:44px;}
+    .request-block .row{flex-wrap:wrap;}
+  }
+  @media(min-width:980px){
+    main[data-view="list"],main[data-view="detail"]{max-width:1480px;padding:24px;}
+    .desk-list{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.35fr);gap:20px;align-items:start;}
+    .desk-list-left{display:grid;gap:12px;min-width:0;}
+    .workspace{display:grid;grid-template-columns:minmax(155px,.65fr) minmax(200px,.85fr) minmax(320px,1.55fr);gap:16px;align-items:start;}
+    .pc-block-nav,.pc-preview{display:block;position:sticky;top:70px;min-width:0;}
+    .pc-block-list{display:grid;gap:6px;margin:10px 0;max-height:65vh;overflow:auto;padding:3px;}
+    .pc-block{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;}
+    .pc-block[aria-pressed="true"]{border-color:var(--accent);background:var(--bg);}
+    .pc-block span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .request-block:not([data-selected="true"]){display:none;}
+    .preview-frame{position:relative;display:grid;place-items:center;aspect-ratio:9/16;max-height:55vh;margin:10px auto 0;overflow:hidden;background:#1e1916;color:#fff8ef;border-radius:8px;text-align:center;}
+    .preview-frame img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;}
+    .preview-frame .preview-caption{position:absolute;bottom:0;width:100%;margin:0;padding:12px;background:#18120ee8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:85%;overflow:auto;}
+    .preview-frame .preview-empty{color:#e4d3bf;padding:10px;font-size:13px;}
+    .pc-preview .hidden{display:none;}
+    .request-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+  }
 </style>
 </head>
 <body>
@@ -485,6 +511,11 @@ async function flushTitle(){
 
 function render(){
   detailState = null;
+  $app.dataset.view = view.name;
+  if(view.name !== 'settings'){
+    const anchor = view.name === 'detail' ? '#request=' + encodeURIComponent(view.id) : '';
+    if(location.hash !== anchor) history.replaceState(null, '', location.pathname + location.search + anchor);
+  }
   if(view.name==='list') renderList();
   else if(view.name==='detail') renderDetail();
   else if(view.name==='settings') renderSettings();
@@ -675,12 +706,11 @@ async function renderList(){
   $app.innerHTML = '';
   if(!token()){ $app.innerHTML = `<div class="card">使うには設定からGitHubトークンの登録が要ります。</div>`; return; }
   promptsUI = {confirmDeleteId:null, editingId:null};
-  $app.innerHTML = createCardHTML() + `
-    <div id="promptLib"></div>
-    <div>
+  $app.innerHTML = `<div class="desk-list"><div class="desk-list-left">${createCardHTML()}<div id="promptLib"></div></div>
+    <section aria-labelledby="listHeading">
       <h3 class="heading-dim" id="listHeading"></h3>
       <div id="reqList"><p class="dim-sm" style="margin-top:8px;">読み込み中…</p></div>
-    </div>`;
+    </section></div>`;
   wireCreate();
   try{
     renderPromptLibrary(await loadPrompts());
@@ -723,7 +753,7 @@ function blockCardHTML(b, editable, prompts){
   const st = detailState;
   const lines = Math.max(2, Math.min(8, (b.text || '').split('\n').length));
   return `
-  <div class="card${b.decided ? ' decided' : ''}">
+  <div data-block-card="${esc(b.id)}" class="card request-block${b.decided ? ' decided' : ''}">
     <div class="row">
       <span class="numbadge">${b.position}</span>
       <span class="flex1"></span>
@@ -829,11 +859,25 @@ function paintDetail(){
       <span class="dim-xs" id="saveState"></span>
     </div>
     ${banner}
-    <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
-    <div class="stack-sm">
-    ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
+    <div class="workspace">
+      <nav class="card pc-block-nav" aria-label="台本ブロック">
+        <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
+        <div class="pc-block-list">${req.blocks.map(b=>`<button type="button" class="btn pc-block" data-select-block="${esc(b.id)}" aria-pressed="false"><span class="numbadge-sm">${b.position}</span><span data-block-label>${esc(b.text.split('\n')[0] || '台本未入力')}</span></button>`).join('')}</div>
+      </nav>
+      <section class="card pc-preview" aria-label="選択中のブロックのプレビュー">
+        <h3 class="heading-dim" id="previewTitle">プレビュー</h3>
+        <div class="preview-frame">
+          <p class="preview-empty" id="previewEmpty">添付画像なし</p>
+          <img class="hidden" id="previewImage" alt="選択中の添付画像">
+          <p class="preview-caption hidden" id="previewCaption"></p>
+        </div>
+      </section>
+      <section class="stack-sm request-main" aria-label="ブロックの編集">
+        ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
+        <button type="button" class="btn btn-block" id="addBlock" ${editable ? '' : 'disabled'}>＋ ブロックを追加</button>
+      </section>
     </div>
-    <button type="button" class="btn btn-block" id="addBlock" ${editable ? '' : 'disabled'}>＋ ブロックを追加</button>
+    <div class="request-sidebar">
     <div class="card">
       <label class="flabel top" for="detailTitle">タイトル</label>
       <input type="text" class="field" id="detailTitle" value="${esc(req.title)}" aria-label="タイトル">
@@ -859,9 +903,44 @@ function paintDetail(){
         return `<div class="reply"><span class="dim-xs">${fmtDate(c.at)} ・ ${esc(WHO[c.who]||c.who)} ・ ブロック${esc(String(pos))} の${esc(FIELD_LABEL[c.field] || c.field)}</span><div class="reply-body">${esc(c.before||'（なし）')} → ${esc(c.after||'（なし）')}</div></div>`;
       }).join('')}
     </div>` : ''}
+    </div>
     ${st.justSubmitted ? modalHTML(req) : ''}`;
   wireDetail();
+  const selection = req.blocks.find(b=>b.id===st.selectedBlockId) || req.blocks[0];
+  selectWorkspaceBlock(selection?.id);
   for(const b of req.blocks){ if(b.attachBlobKey) void loadThumb(b); }
+}
+
+function selectWorkspaceBlock(id){
+  const st = detailState;
+  st.selectedBlockId = id;
+  $app.querySelectorAll('[data-block-card]').forEach(card=>{
+    card.dataset.selected = String(card.dataset.blockCard === id);
+  });
+  $app.querySelectorAll('[data-select-block]').forEach(button=>{
+    button.setAttribute('aria-pressed', String(button.dataset.selectBlock === id));
+    button.onclick = () => selectWorkspaceBlock(button.dataset.selectBlock);
+  });
+  syncWorkspacePreview();
+}
+
+function syncWorkspacePreview(){
+  const b = detailState.req.blocks.find(block=>block.id===detailState.selectedBlockId);
+  const title = document.getElementById('previewTitle');
+  const caption = document.getElementById('previewCaption');
+  const image = document.getElementById('previewImage');
+  const empty = document.getElementById('previewEmpty');
+  const text = b ? (document.getElementById('text-'+b.id)?.value ?? b.text) : '';
+  const thumb = b && document.getElementById('thumb-'+b.id);
+  const src = thumb?.getAttribute('src');
+  title.textContent = b ? 'ブロック ' + b.position + ' のプレビュー' : 'プレビュー';
+  caption.textContent = text;
+  caption.classList.toggle('hidden', !text);
+  if(src) image.src = src;
+  else image.removeAttribute('src');
+  image.classList.toggle('hidden', !src);
+  empty.classList.toggle('hidden', Boolean(src));
+  empty.textContent = b ? (b.attachBlobKey ? '添付画像を読み込み中' : '添付画像なし') : 'ブロックを追加してください';
 }
 
 function blockErr(bid, msg){
@@ -879,9 +958,11 @@ async function loadThumb(b){
   if(!img && !fail) return;
   if(url){
     if(img){ img.src = url; img.classList.remove('hidden'); }
+    if(detailState?.selectedBlockId === b.id) syncWorkspacePreview();
     if(fail) fail.classList.add('hidden');
   }else if(fail){
     fail.classList.remove('hidden');
+    if(detailState?.selectedBlockId === b.id) document.getElementById('previewEmpty').textContent = '添付画像を読み込めませんでした';
   }
 }
 
@@ -894,7 +975,12 @@ function wireDetail(){
   };
   req.blocks.forEach(b => {
     const t = document.getElementById('text-'+b.id);
-    if(t) t.addEventListener('input', () => onFieldInput(b.id, 'text', t.value));
+    if(t) t.addEventListener('input', () => {
+      onFieldInput(b.id, 'text', t.value);
+      const label = [...$app.querySelectorAll('[data-select-block]')].find(button=>button.dataset.selectBlock===b.id);
+      if(label) label.querySelector('[data-block-label]').textContent = t.value.split('\n')[0] || '台本未入力';
+      if(st.selectedBlockId === b.id) syncWorkspacePreview();
+    });
     const n = document.getElementById('note-'+b.id);
     if(n) n.addEventListener('input', () => onFieldInput(b.id, 'note', n.value));
     const k = document.getElementById('kind-'+b.id);
@@ -995,6 +1081,7 @@ async function handleBlockAction(act, bid, btn){
     await flushPending();
     const copy = {...b, id: newBlockId(), status:'pending', placedCharaId:'', redoNote:'', decided:false};
     req.blocks.splice(req.blocks.indexOf(b)+1, 0, copy);
+    st.selectedBlockId = copy.id;
     renumber(req);
     try{ await saveRequest(req, 'duplicate: '+req.id+' '+bid); }
     catch(e){ detailErr('保存に失敗: '+e.message); }
@@ -1034,6 +1121,7 @@ async function handleBlockAction(act, bid, btn){
     b.text = beforeText;
     const nb = {id: newBlockId(), position: 0, text: afterText, note:'', kind:'', status:'pending', ...freshBlockFields()};
     req.blocks.splice(req.blocks.indexOf(b)+1, 0, nb);
+    st.selectedBlockId = nb.id;
     renumber(req);
     try{ await saveRequest(req, 'split: '+req.id+' '+bid); }
     catch(e){ detailErr('保存に失敗: '+e.message); }
@@ -1117,7 +1205,8 @@ async function addBlock(){
   const st = detailState;
   const req = st.req;
   await flushPending();
-  req.blocks.push({id: newBlockId(), position: req.blocks.length+1, text:'', note:'', kind:'', status:'pending', ...freshBlockFields()});
+  st.selectedBlockId = newBlockId();
+  req.blocks.push({id: st.selectedBlockId, position: req.blocks.length+1, text:'', note:'', kind:'', status:'pending', ...freshBlockFields()});
   renumber(req);
   try{ await saveRequest(req, 'add block: '+req.id); }
   catch(e){ detailErr('保存に失敗: '+e.message); }
@@ -1215,11 +1304,20 @@ function renderSettings(){
     localStorage.setItem(LS_TOKEN, document.getElementById('fToken').value.trim());
     localStorage.setItem(LS_REPO, document.getElementById('fRepo').value.trim() || DEFAULT_REPO);
     cache = {index:null, requests:{}, prompts:null};
-    view = {name:'list'}; render();
+    view = token() && requestedId && /^[a-z0-9_-]{1,100}$/i.test(requestedId)
+      ? {name:'detail', id:requestedId} : {name:'list'};
+    render();
   };
 }
 
-document.getElementById('settingsBtn').onclick = () => { view = {name:'settings'}; render(); };
+document.getElementById('settingsBtn').onclick = async () => {
+  if(detailState) await flushPending();
+  view = {name:'settings'}; render();
+};
+const requestedId = new URLSearchParams(location.hash.slice(1)).get('request');
+if(requestedId && /^[a-z0-9_-]{1,100}$/i.test(requestedId)){
+  view = token() ? {name:'detail', id:requestedId} : {name:'settings'};
+}
 render();
 </script>
 </body>
