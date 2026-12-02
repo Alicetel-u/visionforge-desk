@@ -269,6 +269,9 @@
     body{background:radial-gradient(ellipse 800px 380px at 50% 0%,#282844 0%,transparent 85%),var(--paper);}
   }
   .btn-decided{min-width:68px;}
+  .pc-block.is-decided,.pc-block.is-decided[aria-pressed="true"]{border-color:var(--emerald);}
+  .pc-block.is-decided .numbadge-sm{background:var(--emerald);color:#fff;}
+  .decision-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -982,7 +985,7 @@ function paintDetail(){
     <div class="workspace">
       <nav class="card pc-block-nav" aria-label="台本ブロック">
         <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
-        <div class="pc-block-list">${req.blocks.map(b=>`<button type="button" class="btn pc-block" data-select-block="${esc(b.id)}" aria-pressed="false"><span class="numbadge-sm">${b.position}</span><span data-block-label>${esc(b.text.split('\n')[0] || '台本未入力')}</span></button>`).join('')}</div>
+        <div class="pc-block-list">${req.blocks.map(b=>`<button type="button" class="btn pc-block${b.decided ? ' is-decided' : ''}" data-select-block="${esc(b.id)}" aria-pressed="false"><span class="numbadge-sm">${b.position}</span><span class="decision-state">${b.decided ? '決定済み' : ''}</span><span data-block-label>${esc(b.text.split('\n')[0] || '台本未入力')}</span></button>`).join('')}</div>
       </nav>
       <section class="card pc-preview" aria-label="選択中のブロックのプレビュー">
         <h3 class="heading-dim" id="previewTitle">プレビュー</h3>
@@ -1183,6 +1186,11 @@ async function handleBlockAction(act, bid, btn){
       current.classList.toggle('on', b.decided);
       current.classList.toggle('off', !b.decided);
       current.closest('[data-block-card]')?.classList.toggle('decided', b.decided);
+      const sidebar = [...$app.querySelectorAll('[data-select-block]')].find(button=>button.dataset.selectBlock===bid);
+      if(sidebar){
+        sidebar.classList.toggle('is-decided', b.decided);
+        sidebar.querySelector('.decision-state').textContent = b.decided ? '決定済み' : '';
+      }
     };
     const previous = b.decided;
     b.decided = !previous;
