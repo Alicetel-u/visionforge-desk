@@ -6,54 +6,102 @@
 <title>制作デスク</title>
 <style>
   :root{
-    --bg:#fffaf0; --surface:#f5efe4; --line:#e3d7c3; --ink:#3a2f26; --ink2:#7d6f5f;
-    --accent:#f5a623; --accent-ink:#d98a06; --radius:14px;
+    color-scheme: light dark;
+    --bg:#f5efe4; --surface:#fffaf0; --surface2:#eee3cd; --text:#2b2118; --dim:#7d6f5f;
+    --border:#e3d7c3; --accent:#d98a06; --radius:12px;
+    --emerald:#059669; --sky:#0284c7; --red:#ef4444; --red-strong:#dc2626;
+    --red-border:#f87171; --neutral:#737373;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171310; --surface:#221b16; --surface2:#1b1511; --text:#f2e9dd; --dim:#a89880;
+      --border:#3a2f26; --accent:#f5a623;
+    }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; background:var(--bg); color:var(--ink);
-    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif; font-size:16px; line-height:1.5;}
-  header{position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line);
-    display:flex; align-items:center; gap:8px; padding:10px 14px;}
-  header .title{font-weight:700; font-size:18px; margin-right:auto;}
-  main{max-width:720px; margin:0 auto; padding:14px;}
-  button{font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink);
-    border-radius:999px; padding:8px 16px; cursor:pointer;}
-  button:active{transform:scale(.96);}
-  button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700;}
-  button.ghost{border-color:transparent; background:transparent; color:var(--ink2);}
-  button.small{padding:4px 12px; font-size:14px;}
-  .card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px;}
-  .card.tappable{cursor:pointer;}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+    font-size:16px; line-height:1.5;}
+  header{position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:8px; padding:10px 12px;}
+  header .title{font-weight:600; font-size:16px; margin-right:auto;}
+  main{max-width:720px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:12px;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px;}
+  .subcard{background:var(--bg); border-radius:8px; padding:12px;}
+  .subcard .blocktext{background:var(--surface);}
   .row{display:flex; align-items:center; gap:8px;}
-  .muted{color:var(--ink2); font-size:13px;}
-  .status{font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px; background:var(--surface); color:var(--accent-ink); white-space:nowrap;}
-  input[type=text], input[type=password], textarea, select{
-    width:100%; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line);
-    border-radius:10px; padding:10px; margin:4px 0 12px;}
-  textarea{min-height:180px; resize:vertical;}
-  textarea.note{min-height:56px;}
-  label{font-size:13px; font-weight:700; color:var(--ink2);}
-  .blocktext{white-space:pre-wrap; word-break:break-word; background:var(--surface);
-    border-radius:10px; padding:10px; margin:6px 0 10px; font-size:15px;}
-  .reply{border-top:1px solid var(--line); padding:8px 0;}
+  .flex1{flex:1; min-width:0;}
+  .card-title{font-size:14px; font-weight:600;}
+  .heading-dim{font-size:14px; font-weight:600; color:var(--dim); margin:0;}
+  .dim-sm{font-size:14px; color:var(--dim);}
+  .dim-xs{font-size:12px; color:var(--dim);}
+  .btn{font:inherit; border:1px solid var(--border); background:transparent; color:var(--text);
+    border-radius:8px; padding:8px 12px; font-size:14px; min-height:32px; cursor:pointer;}
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:var(--accent); border-color:transparent; color:#000; font-weight:700;}
+  .btn-primary:disabled{opacity:.4;}
+  .btn-block{width:100%; padding:12px;}
+  .btn-lg{padding:14px 12px; font-size:18px;}
+  .btn-sm{padding:6px 10px; font-size:12px;}
+  .pill{font-size:12px; font-weight:700; border-radius:999px; padding:2px 8px; white-space:nowrap; flex-shrink:0;}
+  .pill-placed{background:var(--emerald); color:#fff;}
+  .pill-working{background:var(--sky); color:#fff;}
+  .pill-received{background:var(--accent); color:#000;}
+  .pill-cancelled{background:var(--neutral); color:#fff;}
+  .pill-draft{border:1px solid var(--border);}
+  .pill-redo{background:var(--red); color:#fff;}
+  .numbadge{display:flex; width:28px; height:28px; flex-shrink:0; align-items:center; justify-content:center;
+    border-radius:999px; background:var(--bg); font-size:14px; font-weight:700;}
+  .numbadge-sm{display:flex; width:20px; height:20px; flex-shrink:0; align-items:center; justify-content:center;
+    border-radius:999px; background:var(--surface); font-size:12px; font-weight:700;}
+  .flabel{display:block; font-size:12px; font-weight:600; color:var(--dim); margin:12px 0 4px;}
+  .flabel.top{margin-top:0;}
+  .field{width:100%; font:inherit; font-size:16px; color:var(--text); background:var(--bg);
+    border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin:0;}
+  textarea.field{resize:vertical;}
+  .blocktext{white-space:pre-wrap; word-break:break-word; background:var(--bg);
+    border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:16px; margin-top:8px;}
+  .collapse-head{display:flex; width:100%; align-items:center; justify-content:space-between; text-align:left;
+    background:none; border:none; padding:0; cursor:pointer; min-height:32px; color:var(--text); font:inherit;}
+  .listitem{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:12px; cursor:pointer; margin-top:8px; color:var(--text); font:inherit;}
+  .listitem:active{transform:scale(.99);}
+  .item-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600;}
+  .item-sub{display:block; margin-top:4px; font-size:12px; color:var(--dim);}
+  .banner{border-radius:8px; background:var(--surface); padding:10px; font-size:14px; line-height:1.6; margin:0;}
+  .banner-accent{background:var(--accent); color:#000; font-weight:700; font-size:16px; padding:12px;}
+  .counts{flex:1; min-width:0;}
+  .loading{padding:24px 0; text-align:center; color:var(--dim); margin:0;}
+  .notfound{border:1px dashed var(--border); border-radius:var(--radius); padding:16px; text-align:center;}
+  .stack-sm{display:flex; flex-direction:column; gap:8px;}
+  .live-count{font-size:14px; font-weight:600; margin:8px 0 0;}
+  .preview-box{list-style:none; margin:6px 0 0; padding:8px; max-height:256px; overflow-y:auto;
+    background:var(--bg); border-radius:8px; display:flex; flex-direction:column; gap:6px;}
+  .preview-item{display:flex; align-items:flex-start; gap:8px; font-size:14px;}
+  .preview-main{flex:1; min-width:0;}
+  .preview-text{display:block; white-space:pre-wrap; word-break:break-word;}
+  .preview-note{display:block; margin-top:2px; font-size:12px; color:var(--dim); white-space:pre-wrap; word-break:break-word;}
+  #preview{display:flex; flex-direction:column; gap:8px; margin-top:12px;}
+  #preview:empty{display:none; margin-top:0;}
+  #splitBtn{margin-top:12px;}
+  .save-row{display:flex; justify-content:flex-end; margin-top:8px;}
+  .reply{border-top:1px solid var(--border); padding:8px 0;}
   .reply:first-of-type{border-top:none;}
   .who{font-weight:700; font-size:13px;}
-  .who.noe{color:var(--accent-ink);}
-  .err{background:#fdecec; border:1px solid #f3b8b8; color:#8c2b2b; border-radius:10px; padding:10px; margin-bottom:12px; font-size:14px;}
-  .ok{background:#eef7e6; border:1px solid #c4dfae; color:#3c6420; border-radius:10px; padding:10px; margin-bottom:12px; font-size:14px;}
+  .who.noe{color:var(--accent);}
+  .reply-body{white-space:pre-wrap; word-break:break-word;}
+  .err{color:var(--red); font-weight:600; font-size:14px;}
+  .ok{background:var(--surface); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:10px; font-size:14px;}
   .hidden{display:none;}
-  .fab{position:fixed; right:16px; bottom:20px; z-index:6; background:var(--accent); color:#fff; border:none;
-    font-weight:700; border-radius:999px; padding:14px 22px; box-shadow:0 4px 14px rgba(58,47,38,.25);}
 </style>
 </head>
 <body>
 <header>
-  <button class="ghost hidden" id="backBtn">←</button>
   <div class="title">制作デスク</div>
-  <button class="small" id="settingsBtn">設定</button>
+  <button type="button" class="btn btn-sm" id="settingsBtn">設定</button>
 </header>
 <main id="app"></main>
-<button class="fab hidden" id="newBtn">＋ 新規依頼</button>
 
 <script>
 "use strict";
@@ -62,8 +110,8 @@ const $new = document.getElementById('newBtn');
 const $back = document.getElementById('backBtn');
 const LS_TOKEN = 'desk_token', LS_REPO = 'desk_data_repo';
 const DEFAULT_REPO = 'Alicetel-u/visionforge-desk';
-const KINDS = [['','種類なし'],['chara','キャラ配置'],['monster','モンスター配置'],['chara_monster','キャラ＋モンスター'],['diagram','図解イラスト'],['diagram_chara','図解＋キャラ'],['info_card','情報カード'],['signboard','看板']];
-const STATUS = {draft:'下書き', received:'受付済み', working:'作業中', placed:'配置済み', cancelled:'取消'};
+const KINDS = [['','未選択'],['chara','キャラ配置'],['monster','モンスター配置'],['chara_monster','キャラ＋モンスター'],['diagram','図解イラスト'],['diagram_chara','図解＋キャラ'],['info_card','情報カード'],['signboard','看板']];
+const STATUS = {draft:'下書き', received:'送信済み', working:'生成中', placed:'配置済み', cancelled:'取り消し'};
 const WHO = {yuki:'ユキ', noe:'のえ', codex:'Codex'};
 
 let view = {name:'list'};
@@ -148,54 +196,81 @@ async function saveRequest(req, message){
 }
 
 function render(){
-  $back.classList.toggle('hidden', view.name==='list');
-  $new.classList.toggle('hidden', view.name!=='list');
   if(view.name==='list') renderList();
-  else if(view.name==='new') renderNew();
   else if(view.name==='detail') renderDetail();
   else if(view.name==='settings') renderSettings();
 }
 
-async function renderList(){
-  $app.innerHTML = '';
-  if(!token()){ $app.innerHTML = `<div class="card">使うには設定からGitHubトークンの登録が要ります。</div>`; return; }
-  try{
-    const idx = await loadIndex();
-    if(!idx.length){ $app.innerHTML = `<div class="card muted">依頼はまだありません。</div>`; return; }
-    $app.innerHTML = idx.map(e=>`
-      <div class="card tappable" data-open="${esc(e.id)}">
-        <div class="row"><div style="font-weight:700; margin-right:auto;">${esc(e.title || '(無題)')}</div>
-        <span class="status">${esc(STATUS[e.status] || e.status)}</span></div>
-        <div class="muted">${e.blocks}ブロック ・ ${fmtDate(e.updatedAt)}</div>
-      </div>`).join('');
-    $app.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{ view={name:'detail', id:el.dataset.open}; render(); });
-  }catch(e){ showErr('読み込みに失敗: '+e.message); }
+const pillCls = s => s==='placed' ? 'pill pill-placed' : s==='working' ? 'pill pill-working' : s==='received' ? 'pill pill-received' : s==='cancelled' ? 'pill pill-cancelled' : 'pill pill-draft';
+const kindOpts = cur => KINDS.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+
+let createOpen = true;
+
+function createCardHTML(){
+  return `
+  <div class="card">
+    <button type="button" class="collapse-head" id="createToggle" aria-expanded="${createOpen}">
+      <span class="card-title">新しい制作リクエスト</span>
+      <span class="dim-sm" id="createToggleLabel">${createOpen ? '閉じる' : '開く'}</span>
+    </button>
+    <div id="createBody"${createOpen ? '' : ' class="hidden"'}>
+      <label class="flabel top" for="fTitle">タイトル</label>
+      <input type="text" class="field" id="fTitle" placeholder="タイトル">
+      <label class="flabel" for="fScript">台本</label>
+      <textarea class="field" id="fScript" rows="9" placeholder="台本を貼り付け"></textarea>
+      <div id="livePreview"></div>
+      <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>ブロックに分けて作る</button>
+      <div id="preview"></div>
+    </div>
+  </div>`;
 }
 
-function renderNew(){
-  $app.innerHTML = `
-    <label>タイトル</label>
-    <input type="text" id="fTitle" placeholder="タイトル">
-    <label>台本</label>
-    <textarea id="fScript" placeholder="台本を貼り付け（空行でブロック区切り）"></textarea>
-    <button class="primary" id="splitBtn">ブロックに分ける</button>
-    <div id="preview" style="margin-top:14px;"></div>`;
+function renderLivePreview(){
+  const script = document.getElementById('fScript').value;
+  const blocks = splitScript(script);
+  const pv = document.getElementById('livePreview');
+  document.getElementById('splitBtn').disabled = blocks.length === 0;
+  if(!blocks.length){ pv.innerHTML = ''; return; }
+  pv.innerHTML = `
+    <p class="live-count">→ ${blocks.length}ブロックに分かれるよ</p>
+    <ol class="preview-box">
+      ${blocks.map((b,i)=>`
+      <li class="preview-item">
+        <span class="numbadge-sm">${i+1}</span>
+        <span class="preview-main">
+          <span class="preview-text">${esc(b.text)}</span>
+          ${b.note ? `<span class="preview-note">指示: ${esc(b.note)}</span>` : ''}
+        </span>
+      </li>`).join('')}
+    </ol>`;
+}
+
+function wireCreate(){
+  const toggle = document.getElementById('createToggle');
+  toggle.onclick = () => {
+    createOpen = !createOpen;
+    document.getElementById('createBody').classList.toggle('hidden', !createOpen);
+    document.getElementById('createToggleLabel').textContent = createOpen ? '閉じる' : '開く';
+    toggle.setAttribute('aria-expanded', String(createOpen));
+  };
+  const scriptEl = document.getElementById('fScript');
+  scriptEl.addEventListener('input', renderLivePreview);
   document.getElementById('splitBtn').onclick = () => {
     clearMsgs();
-    const script = document.getElementById('fScript').value;
+    const script = scriptEl.value;
     if(script.length > 30000){ showErr('台本が長すぎます（30,000字まで）'); return; }
     const blocks = splitScript(script);
     if(!blocks.length){ showErr('ブロックが作れませんでした'); return; }
     const pv = document.getElementById('preview');
     pv.innerHTML = blocks.map((b,i)=>`
-      <div class="card">
-        <div class="muted">ブロック ${i+1}</div>
+      <div class="subcard">
+        <div class="row"><span class="numbadge">${i+1}</span></div>
         <div class="blocktext">${esc(b.text)}</div>
-        <label>指示</label>
-        <textarea class="note" data-note="${i}">${esc(b.note)}</textarea>
-        <label>種類</label>
-        <select data-kind="${i}">${KINDS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
-      </div>`).join('') + `<button class="primary" id="sendBtn">送信</button>`;
+        <label class="flabel">種類</label>
+        <select class="field" data-kind="${i}">${kindOpts(b.kind)}</select>
+        <label class="flabel">指示</label>
+        <textarea class="field" rows="3" data-note="${i}" placeholder="指示">${esc(b.note)}</textarea>
+      </div>`).join('') + `<button type="button" class="btn btn-primary btn-block btn-lg" id="sendBtn">この内容でのえに送信する</button>`;
     document.getElementById('sendBtn').onclick = async () => {
       try{
         blocks.forEach((b,i)=>{
@@ -212,38 +287,89 @@ function renderNew(){
   };
 }
 
+async function renderList(){
+  $app.innerHTML = '';
+  if(!token()){ $app.innerHTML = `<div class="card">使うには設定からGitHubトークンの登録が要ります。</div>`; return; }
+  $app.innerHTML = createCardHTML() + `
+    <div>
+      <h3 class="heading-dim" id="listHeading"></h3>
+      <div id="reqList"><p class="dim-sm" style="margin-top:8px;">読み込み中…</p></div>
+    </div>`;
+  wireCreate();
+  try{
+    const idx = await loadIndex();
+    document.getElementById('listHeading').textContent = `制作リクエスト（${idx.length}件）`;
+    const box = document.getElementById('reqList');
+    if(!idx.length){ box.innerHTML = `<p class="dim-sm" style="margin-top:8px;">まだリクエストはないよ</p>`; return; }
+    box.innerHTML = idx.map(e=>`
+      <button type="button" class="listitem" data-open="${esc(e.id)}">
+        <span class="row">
+          <span class="${pillCls(e.status)}">${esc(STATUS[e.status] || e.status)}</span>
+          <span class="item-title">${esc(e.title || '（タイトル未設定）')}</span>
+          <span class="dim-xs">${fmtDate(e.updatedAt)}</span>
+        </span>
+        <span class="item-sub">${e.blocks}ブロック${e.status==='draft' ? ' · 未送信' : ''}</span>
+      </button>`).join('');
+    box.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{ view={name:'detail', id:el.dataset.open}; render(); });
+  }catch(e){ showErr('読み込みに失敗: '+e.message); }
+}
+
 async function renderDetail(){
-  $app.innerHTML = `<div class="card muted">読み込み中…</div>`;
+  $app.innerHTML = `<p class="loading">読み込み中…</p>`;
   try{
     const req = await loadRequest(view.id);
-    if(!req){ $app.innerHTML = `<div class="card">見つかりませんでした。</div>`; return; }
-    const kindOpts = cur => KINDS.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+    if(!req){
+      $app.innerHTML = `
+      <div class="notfound">
+        <p class="dim-sm">リクエストが見つからなかったよ</p>
+        <button type="button" class="btn" id="nfBack" style="margin-top:8px;">一覧に戻る</button>
+      </div>`;
+      document.getElementById('nfBack').onclick = () => { view={name:'list'}; render(); };
+      return;
+    }
+    const placedCount = req.blocks.filter(b=>b.status==='placed').length;
+    const redoCount = req.blocks.filter(b=>b.status==='redo').length;
+    const banner = req.status==='received'
+      ? `<p class="banner banner-accent">✓ 送信済み・受け取り待ち</p>`
+      : `<p class="banner">${esc(req.status==='working' ? '生成・配置中' : req.status==='placed' ? '配置済み' : req.status==='cancelled' ? '取り消し' : '下書き')}</p>`;
     $app.innerHTML = `
-      <div class="card">
-        <div class="row"><div style="font-weight:700; margin-right:auto;">${esc(req.title || '(無題)')}</div>
-        <span class="status">${esc(STATUS[req.status] || req.status)}</span></div>
-        <div class="muted">${fmtDate(req.createdAt)} 作成 ・ ${req.blocks.length}ブロック</div>
+      <div class="row">
+        <button type="button" class="btn" id="backList">← 一覧</button>
+        <span class="${pillCls(req.status)}">${esc(STATUS[req.status] || req.status)}</span>
+        <span class="dim-sm counts">配置済み ${placedCount} / ${req.blocks.length}ブロック${redoCount>0 ? ` · 差し戻し ${redoCount}件` : ''}</span>
       </div>
+      ${banner}
+      <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
+      <div class="stack-sm">
       ${req.blocks.map((b,i)=>`
       <div class="card">
-        <div class="row"><div class="muted">ブロック ${b.position}</div>
-        <span class="status">${b.status==='placed'?'配置済み':b.status==='redo'?'やり直し':'未配置'}</span></div>
+        <div class="row">
+          <span class="numbadge">${b.position}</span>
+          <span class="flex1"></span>
+          ${b.status==='placed' ? '<span class="pill pill-placed">配置済み</span>' : b.status==='redo' ? '<span class="pill pill-redo">差し戻し中</span>' : ''}
+        </div>
         <div class="blocktext">${esc(b.text)}</div>
-        <label>指示</label>
-        <textarea class="note" id="note-${b.id}">${esc(b.note)}</textarea>
-        <label>種類</label>
-        <select id="kind-${b.id}">${kindOpts(b.kind)}</select>
-        <button class="small" data-save-block="${b.id}">保存</button>
+        <label class="flabel" for="kind-${b.id}">種類</label>
+        <select class="field" id="kind-${b.id}">${kindOpts(b.kind)}</select>
+        <label class="flabel" for="note-${b.id}">指示</label>
+        <textarea class="field" id="note-${b.id}" rows="3" placeholder="指示">${esc(b.note)}</textarea>
+        <div class="save-row"><button type="button" class="btn btn-sm" data-save-block="${b.id}">保存</button></div>
       </div>`).join('')}
-      <div class="card">
-        <div style="font-weight:700; margin-bottom:6px;">返信</div>
-        ${req.replies.map(r=>`<div class="reply"><span class="who ${r.who==='noe'?'noe':''}">${esc(WHO[r.who]||r.who)}</span> <span class="muted">${fmtDate(r.at)}</span><div>${esc(r.body)}</div></div>`).join('') || '<div class="muted">まだありません。</div>'}
-        <textarea class="note" id="replyBody" placeholder="返信を書く"></textarea>
-        <button class="primary small" id="replyBtn">返信する</button>
       </div>
-      ${req.changes.length ? `<div class="card"><div style="font-weight:700; margin-bottom:6px;">変更履歴</div>
-        ${req.changes.slice().reverse().map(c=>`<div class="reply"><span class="muted">${fmtDate(c.at)} ・ ${esc(WHO[c.who]||c.who)} ・ ブロック${esc(c.blockId.replace('b',''))} の${c.field==='note'?'指示':'種類'}</span><div>${esc(c.before||'（なし）')} → ${esc(c.after||'（なし）')}</div></div>`).join('')}
+      <div class="card">
+        <label class="flabel top">タイトル</label>
+        <div class="blocktext" style="margin-top:0;">${esc(req.title || '（タイトル未設定）')}</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px;">返信</div>
+        ${req.replies.map(r=>`<div class="reply"><span class="who ${r.who==='noe'?'noe':''}">${esc(WHO[r.who]||r.who)}</span> <span class="dim-xs">${fmtDate(r.at)}</span><div class="reply-body">${esc(r.body)}</div></div>`).join('') || '<div class="dim-sm">まだありません。</div>'}
+        <textarea class="field" id="replyBody" rows="3" placeholder="返信を書く" style="margin-top:10px;"></textarea>
+        <button type="button" class="btn btn-primary" id="replyBtn" style="margin-top:8px;">返信する</button>
+      </div>
+      ${req.changes.length ? `<div class="card"><div class="card-title" style="margin-bottom:6px;">変更履歴</div>
+        ${req.changes.slice().reverse().map(c=>`<div class="reply"><span class="dim-xs">${fmtDate(c.at)} ・ ${esc(WHO[c.who]||c.who)} ・ ブロック${esc(c.blockId.replace('b',''))} の${c.field==='note'?'指示':'種類'}</span><div class="reply-body">${esc(c.before||'（なし）')} → ${esc(c.after||'（なし）')}</div></div>`).join('')}
       </div>` : ''}`;
+    document.getElementById('backList').onclick = () => { view={name:'list'}; cache.index = null; render(); };
     $app.querySelectorAll('[data-save-block]').forEach(btn=>btn.onclick = async () => {
       const bid = btn.dataset.saveBlock;
       const b = req.blocks.find(x=>x.id===bid);
@@ -266,13 +392,15 @@ async function renderDetail(){
 
 function renderSettings(){
   $app.innerHTML = `
+    <div class="row"><button type="button" class="btn" id="backList">← 一覧</button></div>
     <div class="card">
-      <label>GitHubトークン</label>
-      <input type="password" id="fToken" value="${esc(token())}" placeholder="github_pat_...">
-      <label>データリポジトリ</label>
-      <input type="text" id="fRepo" value="${esc(dataRepo())}">
-      <button class="primary" id="saveSettings">保存</button>
+      <label class="flabel top" for="fToken">GitHubトークン</label>
+      <input type="password" class="field" id="fToken" value="${esc(token())}" placeholder="github_pat_...">
+      <label class="flabel" for="fRepo">データリポジトリ</label>
+      <input type="text" class="field" id="fRepo" value="${esc(dataRepo())}">
+      <button type="button" class="btn btn-primary btn-block" id="saveSettings" style="margin-top:12px;">保存</button>
     </div>`;
+  document.getElementById('backList').onclick = () => { view = {name:'list'}; render(); };
   document.getElementById('saveSettings').onclick = () => {
     localStorage.setItem(LS_TOKEN, document.getElementById('fToken').value.trim());
     localStorage.setItem(LS_REPO, document.getElementById('fRepo').value.trim() || DEFAULT_REPO);
@@ -281,8 +409,6 @@ function renderSettings(){
   };
 }
 
-$new.onclick = () => { view = {name:'new'}; render(); };
-$back.onclick = () => { view = {name:'list'}; cache.index = null; render(); };
 document.getElementById('settingsBtn').onclick = () => { view = {name:'settings'}; render(); };
 render();
 </script>
