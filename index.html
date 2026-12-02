@@ -197,8 +197,18 @@ async function readJSON(path){
 }
 async function fileSha(path){
   const res = await gh(path);
-  if(!res) return null;
-  return (await res.json()).sha;
+  if(res){
+    const j = await res.json();
+    if(j && j.sha) return j.sha;
+  }
+  /* Contents APIでshaが取れない時はツリーAPIから拾う */
+  try{
+    const parts = path.split('/');
+    const file = parts.pop();
+    const tree = await ghApi(`git/trees/${await defaultBranch()}:${parts.join('/')}`);
+    const ent = ((tree && tree.tree) || []).find(e=>e.path===file);
+    return ent ? ent.sha : null;
+  }catch(e){ return null; }
 }
 async function writeJSON(path, obj, message){
   const content = b64enc(JSON.stringify(obj, null, 2));
@@ -213,7 +223,7 @@ async function writeJSON(path, obj, message){
     }catch(e){
       /* shaが古い/取得漏れの時は取り直して1回だけ再試行 */
       if(attempt === 0 && /GitHub (409|422)/.test(e.message)) continue;
-      throw e;
+      throw new Error(e.message + '（' + path + '）');
     }
   }
 }
