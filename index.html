@@ -268,6 +268,7 @@
     }
     body{background:radial-gradient(ellipse 800px 380px at 50% 0%,#282844 0%,transparent 85%),var(--paper);}
   }
+  .btn-decided{min-width:68px;}
 </style>
 </head>
 <body>
@@ -524,12 +525,14 @@ async function loadRequest(id){
   if(req) cache.requests[id] = req;
   return req;
 }
-async function saveRequest(req, message){
+async function saveRequest(req, message, decision){
   return runSave(async () => {
     setSaveState('保存中…');
     try{
       req.updatedAt = nowISO();
-      await writeJSON(`requests/${req.id}/request.json`, req, message);
+      const record = decision ? {...req, blocks:req.blocks.map(block=>block.id===decision.id
+        ? {...block, decided:decision.value} : block)} : req;
+      await writeJSON(`requests/${req.id}/request.json`, record, message);
       cache.requests[req.id] = req;
       await saveIndexEntry(req);
       setSaveState('✓ 保存済み');
@@ -876,7 +879,7 @@ function blockCardHTML(b, editable, prompts){
     <div class="row">
       <span class="numbadge">${b.position}</span>
       <span class="flex1"></span>
-      <button type="button" class="btn btn-sm btn-decided ${b.decided ? 'on' : 'off'}" data-act="decided" data-bid="${esc(b.id)}" aria-pressed="${b.decided}" aria-label="ブロック${b.position}の決定" ${!editable || st.savingDecisions.has(b.id) ? 'disabled' : ''}>${b.decided ? '✓ 決定' : '決定'}</button>
+      <button type="button" class="btn btn-sm btn-decided ${b.decided ? 'on' : 'off'}" data-act="decided" data-bid="${esc(b.id)}" aria-pressed="${b.decided}" aria-label="ブロック${b.position}の決定" ${!editable ? 'disabled' : ''}>${b.decided ? '✓ 決定' : '決定'}</button>
       ${b.status==='placed' ? '<span class="pill pill-placed">配置済み</span>' : b.status==='redo' ? '<span class="pill pill-redo">差し戻し中</span>' : ''}
       <button type="button" class="btn btn-sm" data-act="dup" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を複製">複製</button>
       <button type="button" class="btn btn-sm btn-danger" data-act="del" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を削除">削除</button>
@@ -1006,12 +1009,6 @@ function paintDetail(){
         ? `<button type="button" class="btn btn-danger-solid" id="delReqConfirm" style="flex:1;">本当に削除する</button>`
         : `<button type="button" class="btn btn-danger" id="delReq" style="flex:1;">このリクエストを削除</button>`}
     </div>
-    <div class="card">
-      <div class="card-title" style="margin-bottom:6px;">返信</div>
-      ${req.replies.map(r=>`<div class="reply"><span class="who ${r.who==='noe'?'noe':''}">${esc(WHO[r.who]||r.who)}</span> <span class="dim-xs">${fmtDate(r.at)}</span><div class="reply-body">${esc(r.body)}</div></div>`).join('') || '<div class="dim-sm">まだありません。</div>'}
-      <textarea class="field" id="replyBody" rows="3" placeholder="返信を書く" style="margin-top:10px;"></textarea>
-      <button type="button" class="btn btn-primary" id="replyBtn" style="margin-top:8px;">返信する</button>
-    </div>
     ${req.changes.length ? `<div class="card"><div class="card-title" style="margin-bottom:6px;">変更履歴</div>
       ${req.changes.slice().reverse().map(c=>{
         const blk = req.blocks.find(x=>x.id===c.blockId);
@@ -1124,15 +1121,6 @@ function wireDetail(){
   if(delBtn) delBtn.onclick = () => { st.confirmReqDel = true; paintDetail(); };
   const delConfirm = document.getElementById('delReqConfirm');
   if(delConfirm) delConfirm.onclick = () => { void deleteRequest(); };
-  const replyBtn = document.getElementById('replyBtn');
-  if(replyBtn) replyBtn.onclick = async () => {
-    const body = document.getElementById('replyBody').value.trim();
-    if(!body) return;
-    await flushPending();
-    req.replies.push({who:'yuki', at:nowISO(), body});
-    try{ await saveRequest(req, 'reply: '+req.id); paintDetail(); }
-    catch(e){ detailErr('返信に失敗: '+e.message); }
-  };
   const okBtn = document.getElementById('modalOk');
   if(okBtn) okBtn.onclick = () => { st.justSubmitted = false; paintDetail(); };
   const backBtn = document.getElementById('modalBack');
@@ -1185,12 +1173,11 @@ async function handleBlockAction(act, bid, btn){
     return;
   }
   if(act === 'decided'){
-    if(st.savingDecisions.has(bid)) return;
+    if(req.status==='cancelled') return;
     const updateButton = () => {
       if(detailState!==st) return;
       const current = [...$app.querySelectorAll('[data-act="decided"]')].find(button=>button.dataset.bid===bid);
       if(!current) return;
-      current.disabled = req.status==='cancelled' || st.savingDecisions.has(bid);
       current.textContent = b.decided ? '✓ 決定' : '決定';
       current.setAttribute('aria-pressed', String(b.decided));
       current.classList.toggle('on', b.decided);
@@ -1198,19 +1185,26 @@ async function handleBlockAction(act, bid, btn){
       current.closest('[data-block-card]')?.classList.toggle('decided', b.decided);
     };
     const previous = b.decided;
-    st.savingDecisions.add(bid);
     b.decided = !previous;
     updateButton();
     blockErr(bid, '');
+    if(st.savingDecisions.has(bid)) return;
+
+    st.savingDecisions.add(bid);
+    let saved = previous;
     try{
       await flushPending();
-      await saveRequest(req, 'decided: '+req.id+' '+bid);
+      while(saved !== b.decided && req.blocks.includes(b)){
+        const target = b.decided;
+        await saveRequest(req, 'decided: '+req.id+' '+bid, {id:bid, value:target});
+        saved = target;
+      }
     }catch(e){
-      b.decided = previous;
+      b.decided = saved;
+      updateButton();
       if(detailState===st) blockErr(bid, '決定状態を保存できませんでした。もう一度お試しください。');
     }finally{
       st.savingDecisions.delete(bid);
-      updateButton();
     }
     return;
   }
