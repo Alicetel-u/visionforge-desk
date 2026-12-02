@@ -606,7 +606,7 @@ function createCardHTML(){
       </div>
       <div class="compose-actions">
         <div id="createErr"></div>
-        <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>下書き作成</button>
+        <button type="button" class="btn btn-primary btn-block" id="splitBtn" disabled>シーンに分ける</button>
       </div>
       <details class="compose-preview" ${matchMedia('(min-width: 780px)').matches ? 'open' : ''}>
         <summary>分割プレビュー <span id="previewCount" aria-live="polite"></span></summary>
@@ -828,7 +828,7 @@ function blockCardHTML(b, editable, prompts){
     <div class="row">
       <span class="numbadge">${b.position}</span>
       <span class="flex1"></span>
-      <button type="button" class="btn btn-sm btn-decided ${b.decided ? 'on' : 'off'}" data-act="decided" data-bid="${esc(b.id)}" aria-pressed="${b.decided}" aria-label="ブロック${b.position}の決定" ${!editable || st.savingDecisions.has(b.id) ? 'disabled' : ''}>${st.savingDecisions.has(b.id) ? '保存中…' : b.decided ? '✓ 決定' : '決定'}</button>
+      <button type="button" class="btn btn-sm btn-decided ${b.decided ? 'on' : 'off'}" data-act="decided" data-bid="${esc(b.id)}" aria-pressed="${b.decided}" aria-label="ブロック${b.position}の決定" ${!editable || st.savingDecisions.has(b.id) ? 'disabled' : ''}>${b.decided ? '✓ 決定' : '決定'}</button>
       ${b.status==='placed' ? '<span class="pill pill-placed">配置済み</span>' : b.status==='redo' ? '<span class="pill pill-redo">差し戻し中</span>' : ''}
       <button type="button" class="btn btn-sm" data-act="dup" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を複製">複製</button>
       <button type="button" class="btn btn-sm btn-danger" data-act="del" data-bid="${esc(b.id)}" aria-label="ブロック${b.position}を削除">削除</button>
@@ -924,7 +924,7 @@ function paintDetail(){
       <button type="button" class="btn" id="backList">← トップ</button>
       <span class="${pillCls(req.status)}">${esc(STATUS[req.status] || req.status)}</span>
       <span class="dim-sm counts">配置済み ${placedCount} / ${req.blocks.length}ブロック${redoCount>0 ? ` · 差し戻し ${redoCount}件` : ''}</span>
-      <span class="dim-xs" id="saveState"></span>
+      <span class="dim-xs" id="saveState" role="status"></span>
     </div>
     <h1 id="request-title">${esc(req.title || "タイトル未設定")}</h1>
     </section>
@@ -1138,31 +1138,31 @@ async function handleBlockAction(act, bid, btn){
   }
   if(act === 'decided'){
     if(st.savingDecisions.has(bid)) return;
-    st.savingDecisions.add(bid);
-    btn.disabled = true;
-    btn.textContent = '保存中…';
-    detailErr('');
+    const updateButton = () => {
+      if(detailState!==st) return;
+      const current = [...$app.querySelectorAll('[data-act="decided"]')].find(button=>button.dataset.bid===bid);
+      if(!current) return;
+      current.disabled = req.status==='cancelled' || st.savingDecisions.has(bid);
+      current.textContent = b.decided ? '✓ 決定' : '決定';
+      current.setAttribute('aria-pressed', String(b.decided));
+      current.classList.toggle('on', b.decided);
+      current.classList.toggle('off', !b.decided);
+      current.closest('[data-block-card]')?.classList.toggle('decided', b.decided);
+    };
     const previous = b.decided;
+    st.savingDecisions.add(bid);
+    b.decided = !previous;
+    updateButton();
+    blockErr(bid, '');
     try{
       await flushPending();
-      b.decided = !previous;
       await saveRequest(req, 'decided: '+req.id+' '+bid);
     }catch(e){
       b.decided = previous;
-      if(detailState===st) detailErr('保存に失敗: '+e.message);
+      if(detailState===st) blockErr(bid, '決定状態を保存できませんでした。もう一度お試しください。');
     }finally{
       st.savingDecisions.delete(bid);
-      if(detailState===st){
-        const current = [...$app.querySelectorAll('[data-act="decided"]')].find(button=>button.dataset.bid===bid);
-        if(current){
-          current.disabled = req.status==='cancelled';
-          current.textContent = b.decided ? '✓ 決定' : '決定';
-          current.setAttribute('aria-pressed', String(b.decided));
-          current.classList.toggle('on', b.decided);
-          current.classList.toggle('off', !b.decided);
-          current.closest('[data-block-card]')?.classList.toggle('decided', b.decided);
-        }
-      }
+      updateButton();
     }
     return;
   }
