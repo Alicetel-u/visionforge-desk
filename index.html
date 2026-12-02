@@ -275,10 +275,12 @@ async function gh(path, opts={}){
   return res;
 }
 async function ghApi(path, opts={}){
-  const res = await fetch(`https://api.github.com/repos/${dataRepo()}/${path}`, {
+  const endpoint = `https://api.github.com/repos/${dataRepo()}` + (path ? '/' + path : '');
+  const res = await fetch(endpoint, {
     cache: 'no-store',
     ...opts,
-    headers:{'Authorization':'Bearer '+token(), 'Accept':'application/vnd.github+json', 'Content-Type':'application/json', ...(opts.headers||{})}
+    headers:{'Authorization':'Bearer '+token(), 'Accept':'application/vnd.github+json',
+      ...(opts.body ? {'Content-Type':'application/json'} : {}), ...(opts.headers||{})}
   });
   if(res.status === 404) return null;
   if(!res.ok) throw new Error('GitHub ' + res.status);
@@ -328,12 +330,10 @@ async function writeJSON(path, obj, message){
     }
   }
 }
-let _branch = null;
 async function defaultBranch(){
-  if(_branch) return _branch;
   const repo = await ghApi('');
-  _branch = (repo && repo.default_branch) || 'main';
-  return _branch;
+  if(!repo?.default_branch) throw new Error('GitHub の保存先リポジトリを確認してください');
+  return repo.default_branch.split('/').map(encodeURIComponent).join('/');
 }
 /* Write a base64 file of any size: small via Contents API, large via Git Data API. */
 async function writeBinary(path, contentB64, message){
@@ -1273,21 +1273,30 @@ async function attachImage(bid, file){
     if(btn.classList.contains('btn-attach')) btn.textContent = 'アップロード中…';
   }
   let failure = '';
+  let stage = '画像ファイルの保存';
   try{
     await flushPending();
     const path = `requests/${req.id}/images/${bid}.${imgExt(data.mimeType)}`;
     const oldPath = b.attachBlobKey;
     await writeBinary(path, data.dataBase64, 'attach: '+req.id+' '+bid);
+    if(imgURLCache[path]) URL.revokeObjectURL(imgURLCache[path]);
+    delete imgURLCache[path];
     b.attachBlobKey = path;
     b.attachMimeType = data.mimeType;
+    stage = '依頼への画像の紐づけ';
     await saveRequest(req, 'attach: '+req.id+' '+bid);
     if(oldPath && oldPath !== path && !req.blocks.some(x=>x.attachBlobKey===oldPath)){
       try{ await deleteFile(oldPath, 'replace image: '+req.id+' '+bid); }catch(e){}
       delete imgURLCache[oldPath];
     }
-  }catch(e){ failure = 'アップロードに失敗: '+e.message; }
-  paintDetail();
-  if(failure) blockErr(bid, failure);
+  }catch(e){
+    failure = stage + 'に失敗しました。' + (e instanceof TypeError
+      ? 'GitHub に接続できなかったため、接続を確認してもう一度お試しください。' : ' ' + e.message);
+  }
+  if(detailState===st){
+    paintDetail();
+    if(failure) blockErr(bid, failure);
+  }
 }
 
 async function addBlock(){
