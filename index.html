@@ -308,6 +308,7 @@ const IMG_MIMES = ['image/png','image/jpeg','image/webp','image/gif'];
 const IMG_MAX = 10 * 1024 * 1024;
 /* Contents API can create/update files up to ~1MB; larger goes via the Git Data API. */
 const CONTENTS_MAX = 1024 * 1024;
+const READ_TIMEOUT_MS = 12000;
 
 let view = {name:'list'};
 let cache = {index:null, requests:{}, prompts:null};
@@ -354,7 +355,16 @@ async function ghApi(path, opts={}){
   return res.json();
 }
 async function readJSON(path){
-  const res = await gh(path, {raw:true});
+  const signal = AbortSignal.timeout(READ_TIMEOUT_MS);
+  try {
+    return await readJSONResponse(path, signal);
+  } catch(e) {
+    if(signal.aborted) throw new Error('GitHubからの応答が時間内に届きませんでした。');
+    throw e;
+  }
+}
+async function readJSONResponse(path, signal){
+  const res = await gh(path, {raw:true, signal});
   if(!res) return null;
   const parsed = JSON.parse(await res.text());
   /* rawで返らずAPIオブジェクト形式で返った場合はcontentをデコードして読む */
@@ -530,10 +540,11 @@ function showErr(msg){ $app.insertAdjacentHTML('afterbegin', `<div class="err">$
 function clearMsgs(){ $app.querySelectorAll('.err,.ok').forEach(e=>e.remove()); }
 
 async function loadIndex(){
-  if(cache.index) return cache.index;
+  const currentCache = cache;
+  if(currentCache.index) return currentCache.index;
   const rawIdx = await readJSON('requests/index.json');
-  cache.index = Array.isArray(rawIdx) ? rawIdx : [];
-  return cache.index;
+  currentCache.index = Array.isArray(rawIdx) ? rawIdx : [];
+  return currentCache.index;
 }
 async function saveIndexEntry(req){
   const idx = await loadIndex();
@@ -549,9 +560,10 @@ async function saveIndexEntry(req){
   cache.index = idx;
 }
 async function loadRequest(id){
-  if(cache.requests[id]) return cache.requests[id];
+  const currentCache = cache;
+  if(currentCache.requests[id]) return currentCache.requests[id];
   const req = normRequest(await readJSON(`requests/${id}/request.json`));
-  if(req) cache.requests[id] = req;
+  if(req) currentCache.requests[id] = req;
   return req;
 }
 async function saveRequest(req, message, decision){
@@ -572,10 +584,11 @@ async function saveRequest(req, message, decision){
   });
 }
 async function loadPrompts(){
-  if(cache.prompts) return cache.prompts;
+  const currentCache = cache;
+  if(currentCache.prompts) return currentCache.prompts;
   const rawPr = await readJSON('prompts.json');
-  cache.prompts = Array.isArray(rawPr) ? rawPr : [];
-  return cache.prompts;
+  currentCache.prompts = Array.isArray(rawPr) ? rawPr : [];
+  return currentCache.prompts;
 }
 async function savePrompts(list, message){
   return runSave(async () => {
@@ -872,16 +885,38 @@ async function renderList(){
     </details>
     <details class="desk-secondary">
       <summary>プロンプト登録</summary>
-      <div class="secondary-content" id="promptLib"></div>
+      <div class="secondary-content" id="promptLib"><p class="dim-sm">読み込み中…</p></div>
     </details></div>`;
   wireCreate();
-  try{
-    renderPromptLibrary(await loadPrompts());
-  }catch(e){ /* prompts are optional on the list screen */ }
+  const promptBox = document.getElementById('promptLib');
+  const loadLibrary = async () => {
+    try {
+      const prompts = await loadPrompts();
+      if($app.contains(promptBox)) renderPromptLibrary(prompts);
+    } catch(e) {
+      if($app.contains(promptBox)) showLoadError(promptBox, e, loadLibrary);
+    }
+  };
+  void loadLibrary();
+  const box = document.getElementById('reqList');
+  const heading = document.getElementById('listHeading');
+  await renderRequestList(box, heading);
+}
+
+function showLoadError(box, error, retry){
+  box.innerHTML = `<p class="err" role="alert">読み込みに失敗: ${esc(error.message)}</p>
+    <button type="button" class="btn" data-retry>再試行</button>`;
+  box.querySelector('[data-retry]').onclick = () => {
+    box.innerHTML = '<p class="dim-sm" role="status">読み込み中…</p>';
+    void retry();
+  };
+}
+
+async function renderRequestList(box, heading){
   try{
     const idx = await loadIndex();
-    document.getElementById('listHeading').textContent = `（${idx.length}件）`;
-    const box = document.getElementById('reqList');
+    if(!$app.contains(box)) return;
+    heading.textContent = `（${idx.length}件）`;
     if(!idx.length){ box.innerHTML = `<p class="dim-sm" style="margin-top:8px;">まだリクエストはないよ</p>`; return; }
     box.innerHTML = idx.map(e=>{
       const placed = e.placedCount ?? 0;
@@ -897,7 +932,12 @@ async function renderList(){
       </button>`;
     }).join('');
     box.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{ view={name:'detail', id:el.dataset.open}; render(); });
-  }catch(e){ showErr('読み込みに失敗: '+e.message); }
+  }catch(e){
+    if($app.contains(box)) {
+      heading.textContent = '（読み込み失敗）';
+      showLoadError(box, e, () => renderRequestList(box, heading));
+    }
+  }
 }
 
 /* ---- Detail view ---- */
@@ -1637,10 +1677,22 @@ async function deleteRequest(){
 }
 
 async function renderDetail(){
-  $app.innerHTML = `<p class="loading">読み込み中…</p>`;
+  $app.innerHTML = `<div class="notfound">
+    <button type="button" class="btn" id="loadBack">一覧に戻る</button>
+    <div id="detailLoadStatus"><p class="loading" role="status">読み込み中…</p></div>
+  </div>`;
+  const loading = document.getElementById('detailLoadStatus');
+  document.getElementById('loadBack').onclick = () => { view={name:'list'}; render(); };
+  const id = view.id;
   let req;
-  try{ req = await loadRequest(view.id); }
-  catch(e){ $app.innerHTML=''; showErr('読み込みに失敗: '+e.message); return; }
+  let prompts;
+  try{
+    [req, prompts] = await Promise.all([loadRequest(id), loadPrompts().catch(() => [])]);
+  }catch(e){
+    if($app.contains(loading)) showLoadError(loading, e, renderDetail);
+    return;
+  }
+  if(!$app.contains(loading)) return;
   if(!req){
     $app.innerHTML = `
     <div class="notfound">
@@ -1650,8 +1702,6 @@ async function renderDetail(){
     document.getElementById('nfBack').onclick = () => { view={name:'list'}; render(); };
     return;
   }
-  let prompts = [];
-  try{ prompts = await loadPrompts(); }catch(e){}
   detailState = {req, prompts, pending:{}, timers:{}, titlePending:null, titleTimer:null,
     redoOpen:new Set(), savingDecisions:new Set(), summaryOpen:false, justSubmitted:false, confirmReqDel:false,
     splitOpen:new Set(), dupOpen:new Set(), delBlockId:null};
