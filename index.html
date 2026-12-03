@@ -990,6 +990,7 @@ function blockCardHTML(b, editable, prompts){
       </div>
     </div>` : `
     <button type="button" class="btn-attach" data-act="attach" data-bid="${esc(b.id)}" ${editable ? '' : 'disabled'}>画像を添付</button>`}
+    ${editable ? '<p class="dim-xs">ブロックを選んで Ctrl+V で画像を貼り付け</p>' : ''}
     <div id="err-${esc(b.id)}"></div>
     ${b.placedImage ? `
     <div class="placed-view">
@@ -1181,6 +1182,7 @@ function commonSettingsHTML(req, editable){
       <textarea class="field" id="commonInstructions" rows="3" ${editable ? '' : 'disabled'}>${esc(req.instructions)}</textarea>
       <label class="flabel" for="commonReferences">共通の参考画像</label>
       <input type="file" class="field" id="commonReferences" multiple accept="image/png,image/jpeg,image/webp,image/gif" ${editable ? '' : 'disabled'}>
+      ${editable ? '<div id="commonPaste" class="field" tabindex="0">ここを選んで Ctrl+V で参考画像を貼り付け</div>' : ''}
       <div id="commonError" class="err" role="status"></div>
       ${req.references.map((ref,index)=>`<div class="row common-reference">
         <button type="button" class="btn btn-sm flex1" data-view-reference="${index}">${esc(ref.name)}</button>
@@ -1203,8 +1205,7 @@ function wireCommonSettings(st){
     clearTimeout(st.commonTimer);
     st.commonTimer = setTimeout(() => { void flushCommon(st); }, 700);
   };
-  files.onchange = async () => {
-    const selected = Array.from(files.files);
+  const saveReferences = async selected => {
     if(!selected.length || st.commonBusy) return;
     st.commonBusy = true;
     files.disabled = true;
@@ -1227,6 +1228,14 @@ function wireCommonSettings(st){
         document.getElementById('commonError').textContent = '参考画像を保存できませんでした。'+e.message;
       }
     }finally{ st.commonBusy=false; if(files.isConnected){ files.disabled=false; files.value=''; } }
+  };
+  files.onchange = () => { void saveReferences(Array.from(files.files)); };
+  const paste = document.getElementById('commonPaste');
+  if(paste) paste.onpaste = event => {
+    const images = pastedImages(event);
+    if(!images.length) return;
+    event.preventDefault();
+    void saveReferences(images);
   };
   root.querySelectorAll('[data-view-reference]').forEach(button=>button.onclick=async()=>{
     const ref = req.references[Number(button.dataset.viewReference)];
@@ -1582,15 +1591,43 @@ async function handleBlockAction(act, bid, btn){
   }
 }
 
+function pastedImages(event){
+  const clipboard = event.clipboardData;
+  if(!clipboard) return [];
+  const files = Array.from(clipboard.files).filter(file => file.type.startsWith('image/'));
+  return files.length ? files : Array.from(clipboard.items)
+    .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+    .map(item => item.getAsFile()).filter(Boolean);
+}
+
+document.addEventListener('paste', event => {
+  const st = detailState;
+  if(event.defaultPrevented || !st || st.req.status === 'cancelled' || st.justSubmitted || st.confirmReqDel) return;
+  if(event.target.closest?.('#requestCommon')) return;
+  const bid = event.target.closest?.('[data-block-card]')?.dataset.blockCard || st.selectedBlockId;
+  if(!bid) return;
+  const [image] = pastedImages(event);
+  if(!image) return;
+  event.preventDefault();
+  void attachImage(bid, image);
+});
+
 async function attachImage(bid, file){
   const st = detailState;
   const req = st.req;
   const b = req.blocks.find(x=>x.id===bid);
-  if(!b) return;
+  if(!b || req.status === 'cancelled') return;
+  st.attachingBlocks ??= new Set();
+  if(st.attachingBlocks.has(bid)) return;
+  st.attachingBlocks.add(bid);
   blockErr(bid, '');
   let data;
   try{ data = await readImageFile(file); }
-  catch(e){ blockErr(bid, e.message); return; }
+  catch(e){
+    st.attachingBlocks.delete(bid);
+    if(detailState===st) blockErr(bid, e.message);
+    return;
+  }
   const btn = $app.querySelector(`[data-act="attach"][data-bid="${bid}"]`);
   if(btn){
     btn.disabled = true;
@@ -1616,6 +1653,8 @@ async function attachImage(bid, file){
   }catch(e){
     failure = stage + 'に失敗しました。' + (e instanceof TypeError
       ? 'GitHub に接続できなかったため、接続を確認してもう一度お試しください。' : ' ' + e.message);
+  }finally{
+    st.attachingBlocks.delete(bid);
   }
   if(detailState===st){
     paintDetail();
