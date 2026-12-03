@@ -147,7 +147,7 @@
     main[data-view="list"],main[data-view="detail"]{max-width:1480px;padding:24px;}
     .desk-list{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.35fr);gap:20px;align-items:start;}
     .desk-list-left{display:grid;gap:12px;min-width:0;}
-    .workspace{display:grid;grid-template-columns:minmax(172px,1fr) minmax(0,3fr) minmax(180px,1fr);align-items:start;}
+    .workspace{display:grid;grid-template-columns:minmax(172px,1fr) minmax(180px,1fr) minmax(0,3fr);align-items:start;}
     .pc-block-nav,.pc-preview{display:block;position:sticky;top:62px;min-width:0;}
     .pc-block-list{display:grid;gap:5px;margin:8px 0 0;max-height:calc(100dvh - 118px);overflow:auto;padding:2px;}
     .pc-block{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;}
@@ -1112,15 +1112,15 @@ function paintDetail(){
         <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
         <div class="pc-block-list">${req.blocks.map(b=>`<button type="button" class="btn pc-block${b.decided ? ' is-decided' : ''}" data-select-block="${esc(b.id)}" aria-pressed="false"><span class="numbadge-sm">${b.position}</span><span class="decision-state">${b.decided ? '決定済み' : ''}</span><span data-block-label>${esc(b.text.split('\n')[0] || '台本未入力')}</span></button>`).join('')}</div>
       </nav>
-      <section class="stack-sm request-main" aria-label="ブロックの編集">
-        ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
-      </section>
       <section class="card pc-preview" aria-label="選択中のブロックのプレビュー">
         <h3 class="heading-dim" id="previewTitle">プレビュー</h3>
         <div class="preview-frame">
           <p class="preview-empty" id="previewEmpty">添付画像なし</p>
           <img class="hidden" id="previewImage" alt="選択中の添付画像">
         </div>
+      </section>
+      <section class="stack-sm request-main" aria-label="ブロックの編集">
+        ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
       </section>
     </div>
     <div class="request-sidebar">
