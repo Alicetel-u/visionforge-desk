@@ -134,28 +134,34 @@
   .split-line{background:var(--bg); border-radius:8px; padding:8px 10px; font-size:14px; white-space:pre-wrap; word-break:break-word;}
   .pc-block-nav,.pc-preview{display:none;}
   .request-block,.request-main,.request-sidebar{min-width:0;}
-  .request-sidebar{display:grid;gap:12px;}
+  .request-sidebar,.request-sidebar-column{display:grid;gap:12px;align-content:start;min-width:0;}
+  #detailErr:empty{display:none;}
   .btn:focus-visible,.listitem:focus-visible,.field:focus-visible,.pc-block:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
   @media(max-width:979px){
     .btn,.collapse-head{min-height:44px;}
     .request-block .row{flex-wrap:wrap;}
+    .request-sidebar-column{display:contents;}
+    .request-sidebar .request-history{order:1;}
   }
   @media(min-width:980px){
     main[data-view="list"],main[data-view="detail"]{max-width:1480px;padding:24px;}
     .desk-list{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.35fr);gap:20px;align-items:start;}
     .desk-list-left{display:grid;gap:12px;min-width:0;}
-    .workspace{display:grid;grid-template-columns:minmax(155px,.65fr) minmax(200px,.85fr) minmax(320px,1.55fr);gap:16px;align-items:start;}
-    .pc-block-nav,.pc-preview{display:block;position:sticky;top:70px;min-width:0;}
-    .pc-block-list{display:grid;gap:6px;margin:10px 0;max-height:65vh;overflow:auto;padding:3px;}
+    .workspace{display:grid;grid-template-columns:minmax(172px,1fr) minmax(0,3fr) minmax(180px,1fr);align-items:start;}
+    .pc-block-nav,.pc-preview{display:block;position:sticky;top:62px;min-width:0;}
+    .pc-block-list{display:grid;gap:5px;margin:8px 0 0;max-height:calc(100dvh - 118px);overflow:auto;padding:2px;}
     .pc-block{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;}
     .pc-block[aria-pressed="true"]{border-color:var(--accent);background:var(--bg);}
     .pc-block span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
     .request-block:not([data-selected="true"]){display:none;}
-    .preview-frame{position:relative;display:grid;place-items:center;aspect-ratio:9/16;max-height:55vh;margin:10px auto 0;overflow:hidden;background:#1e1916;color:#fff8ef;border-radius:8px;text-align:center;}
+    .preview-frame{position:relative;display:grid;place-items:center;aspect-ratio:9/16;height:clamp(170px,42dvh,350px);max-width:100%;margin:8px auto 0;overflow:hidden;background:#1e1916;color:#fff8ef;border-radius:8px;text-align:center;}
     .preview-frame img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;}
     .preview-frame .preview-empty{color:#e4d3bf;padding:10px;font-size:13px;}
     .pc-preview .hidden{display:none;}
-    .request-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+    .request-sidebar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;}
+    .request-sidebar .request-history{max-height:280px;overflow:auto;}
+    .request-block .attach-box .thumb{display:none;}
+    .request-block .attach-box .attach-btns{margin-top:0;}
   }
   :root{--accent:#ffc273;--paper:#f7f0e5;--ink:#30251d;--line:#e5d7c6;--lift:0 14px 42px #3b271217;}
   body{background:var(--paper);color:var(--ink);}
@@ -183,10 +189,9 @@
   .detail-heading h1{font-size:clamp(23px,3.5vw,34px);}
   .detail-heading .row{flex-wrap:wrap;}
   .detail-heading .counts{white-space:normal;}
-  .workspace{gap:14px;}
+  .workspace{gap:12px;}
   .workspace .card{border-radius:14px;padding:14px;}
   .workspace .card.decided{border-width:5px;padding:10px;}
-  .pc-preview .preview-frame{max-height:57vh;}
   .request-sidebar .card{border-radius:14px;}
   @media(max-width:979px){
     main[data-view="list"],main[data-view="detail"]{padding:16px;}
@@ -268,6 +273,11 @@
   :root[data-theme="dark"] body{background:radial-gradient(ellipse 800px 380px at 50% 0%,#282844 0%,transparent 85%),var(--paper);}
   .btn-decided{min-width:68px;}
   .pc-block.is-decided,.pc-block.is-decided[aria-pressed="true"]{border:3px solid var(--neon);box-shadow:0 0 10px #00e67655;}
+  @media(min-width:980px){
+    .workspace .card.decided{border-width:1px;padding:14px;box-shadow:inset 3px 0 var(--neon);}
+    .pc-block.is-decided,.pc-block.is-decided[aria-pressed="true"]{border:1px solid var(--line);box-shadow:inset 3px 0 var(--neon);}
+    .pc-block[aria-pressed="true"],.pc-block.is-decided[aria-pressed="true"]{border-color:var(--accent);}
+  }
   .pc-block.is-decided .numbadge-sm{background:var(--neon);color:#052e1b;}
   .decision-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
   .common-reference{margin-top:8px;}
@@ -1102,6 +1112,9 @@ function paintDetail(){
         <h3 class="heading-dim">ブロック（${req.blocks.length}件）</h3>
         <div class="pc-block-list">${req.blocks.map(b=>`<button type="button" class="btn pc-block${b.decided ? ' is-decided' : ''}" data-select-block="${esc(b.id)}" aria-pressed="false"><span class="numbadge-sm">${b.position}</span><span class="decision-state">${b.decided ? '決定済み' : ''}</span><span data-block-label>${esc(b.text.split('\n')[0] || '台本未入力')}</span></button>`).join('')}</div>
       </nav>
+      <section class="stack-sm request-main" aria-label="ブロックの編集">
+        ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
+      </section>
       <section class="card pc-preview" aria-label="選択中のブロックのプレビュー">
         <h3 class="heading-dim" id="previewTitle">プレビュー</h3>
         <div class="preview-frame">
@@ -1109,15 +1122,22 @@ function paintDetail(){
           <img class="hidden" id="previewImage" alt="選択中の添付画像">
         </div>
       </section>
-      <section class="stack-sm request-main" aria-label="ブロックの編集">
-        ${req.blocks.map(b=>blockCardHTML(b, editable, st.prompts)).join('')}
-      </section>
     </div>
     <div class="request-sidebar">
+    <div class="request-sidebar-column">
     <div class="card">
       <label class="flabel top" for="detailTitle">タイトル</label>
       <input type="text" class="field" id="detailTitle" value="${esc(req.title)}" aria-label="タイトル">
     </div>
+    ${req.changes.length ? `<section class="card request-history" aria-label="変更履歴"><div class="card-title" style="margin-bottom:6px;">変更履歴</div>
+      ${req.changes.slice().reverse().map(c=>{
+        const blk = req.blocks.find(x=>x.id===c.blockId);
+        const pos = blk ? blk.position : (c.position ?? String(c.blockId).replace(/^b/,''));
+        return `<div class="reply"><span class="dim-xs">${fmtDate(c.at)} ・ ${esc(WHO[c.who]||c.who)} ・ ブロック${esc(String(pos))} の${esc(FIELD_LABEL[c.field] || c.field)}</span><div class="reply-body">${esc(c.before||'（なし）')} → ${esc(c.after||'（なし）')}</div></div>`;
+      }).join('')}
+    </section>` : ''}
+    </div>
+    <div class="request-sidebar-column">
     ${commonSettingsHTML(req, editable)}
     ${req.status==='draft' ? submitCardHTML(req) : ''}
     <div id="detailErr"></div>
@@ -1127,13 +1147,7 @@ function paintDetail(){
         ? `<button type="button" class="btn btn-danger-solid" id="delReqConfirm" style="flex:1;">本当に削除する</button>`
         : `<button type="button" class="btn btn-danger" id="delReq" style="flex:1;">このリクエストを削除</button>`}
     </div>
-    ${req.changes.length ? `<div class="card"><div class="card-title" style="margin-bottom:6px;">変更履歴</div>
-      ${req.changes.slice().reverse().map(c=>{
-        const blk = req.blocks.find(x=>x.id===c.blockId);
-        const pos = blk ? blk.position : (c.position ?? String(c.blockId).replace(/^b/,''));
-        return `<div class="reply"><span class="dim-xs">${fmtDate(c.at)} ・ ${esc(WHO[c.who]||c.who)} ・ ブロック${esc(String(pos))} の${esc(FIELD_LABEL[c.field] || c.field)}</span><div class="reply-body">${esc(c.before||'（なし）')} → ${esc(c.after||'（なし）')}</div></div>`;
-      }).join('')}
-    </div>` : ''}
+    </div>
     </div>
     ${st.justSubmitted ? modalHTML(req) : ''}
     ${delBlockModalHTML(req)}`;
